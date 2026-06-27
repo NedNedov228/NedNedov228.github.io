@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>inthatMouth — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brick:#A35D31;
+    --brick-dark:#8a4c26;
+    --blush:#EDD6C8;
+    --ink:#313131;
+    --grey:#E3E3E3;
+    --cream:#F9F2ED;
+    --white:#ffffff;
+    --green:#4d6c40;
+  }
+  *{box-sizing:border-box;}
+  input, button, select, textarea{ font-family:'Poppins', sans-serif; }
+  html,body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body{
+    display:flex; align-items:center; justify-content:center;
+    padding:40px 16px;
+    background:radial-gradient(circle at 50% 0%, #232328 0%, #101013 70%);
+  }
+
+  /* ================= PHONE FRAME — fixed size, never reflows ================= */
+  .phone{
+    position:relative; width:390px; height:844px; flex:none;
+    background:#000; border-radius:52px; padding:14px;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.06) inset, 0 30px 60px -10px rgba(0,0,0,0.7), 0 10px 20px -5px rgba(0,0,0,0.5);
+  }
+  .phone-sidebtn{ position:absolute; background:#000; border-radius:3px; }
+  .phone-sidebtn.power{ right:-2.5px; top:200px; width:3px; height:80px; border-radius:0 3px 3px 0;}
+  .phone-sidebtn.vol-up{ left:-2.5px; top:150px; width:3px; height:46px; border-radius:3px 0 0 3px;}
+  .phone-sidebtn.vol-down{ left:-2.5px; top:205px; width:3px; height:46px; border-radius:3px 0 0 3px;}
+
+  .app-shell{ width:100%; height:100%; margin:0; background:var(--white); position:relative; overflow:hidden; border-radius:38px; }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:120px; height:30px; background:#000; border-radius:0 0 18px 18px;
+    z-index:200; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .notch .cam{width:8px; height:8px; border-radius:50%; background:#111; box-shadow:inset 0 0 0 1px #2a2a2a;}
+  .notch .spk{width:38px; height:5px; border-radius:4px; background:#111;}
+  .home-indicator{
+    position:absolute; bottom:7px; left:50%; transform:translateX(-50%);
+    width:134px; height:5px; border-radius:4px; background:#000; opacity:0.85; z-index:200; pointer-events:none;
+  }
+  .home-indicator.light{background:#fff;}
+
+  .statusbar{
+    height:47px; flex:none; display:flex; align-items:center; justify-content:space-between;
+    padding:0 24px; position:relative; z-index:150;
+  }
+  .statusbar .sb-time{font-size:15px; font-weight:600; letter-spacing:-0.2px;}
+  .statusbar .sb-icons{display:flex; align-items:center; gap:5px;}
+  .statusbar .sb-icons svg{display:block;}
+  .statusbar.on-dark{color:#fff;}
+  .statusbar.on-light{color:var(--ink);}
+
+  .screen{
+    display:none; flex-direction:column; position:absolute; inset:0; overflow:hidden; animation:fadeIn .22s ease;
+  }
+  .screen.active{display:flex;}
+  .scroll-area{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; }
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  @media (max-width:430px){
+    body{padding:0;}
+    .phone{ width:100vw; height:100vh; max-width:430px; max-height:932px; border-radius:0; padding:0; box-shadow:none; }
+    .app-shell{border-radius:0;}
+    .notch{border-radius:0 0 14px 14px;}
+  }
+
+  /* ---------- generic ---------- */
+  .topbar{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:10px 22px 6px; }
+  .iconbtn{
+    width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--grey); border:none; cursor:pointer; flex:none;
+  }
+  .iconbtn.dark{background:rgba(255,255,255,0.12); color:#fff;}
+  .iconbtn svg{width:18px;height:18px;}
+  h1.title{font-size:17px; font-weight:600; margin:0;}
+  .brand-mark{
+    width:30px; height:30px; flex:none;
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201024%201024%22%3E%0A%3Cpath%20fill%3D%22%234d6c40%22%20d%3D%22M733.27%2C359.95c-18.35%2C3.73-37.69%2C1.94-53.88-5l-4.72-2.02%2C8.42-6.18c4.62-3.4%2C19.44-13.81%2C32.91-23.12%2C28.86-19.95%2C44.81-31.86%2C43.33-32.35-1.68-.56-11.52%2C3.44-23.65%2C9.6-13.69%2C6.96-32.34%2C19.14-52%2C33.95-8.15%2C6.14-15.07%2C11.17-15.39%2C11.17-1.34%2C0%2C.66-24%2C2.62-31.41%2C2.91-11%2C10.7-26.71%2C17.58-35.45%2C14.15-17.96%2C39.19-31.81%2C66.55-36.79%2C11.66-2.13%2C39.17-2.4%2C49.62-.5%2C11.05%2C2.01%2C11.15%2C2.22%2C9%2C19.24-2.18%2C17.37-6.17%2C31.15-13.16%2C45.54-14.69%2C30.22-35.72%2C46.89-67.23%2C53.32h0ZM615.53%2C352.25c.38%2C2.61.53%2C4.74.33%2C4.74-1.31-.04-14.27-7.97-18.84-11.52-7-5.45-19.63-18.46-24.24-24.97-9.52-13.43-16.74-32.76-18.87-50.5-3.2-26.61%2C5.59-63.36%2C20.27-84.75%2C4.08-5.94%2C6.38-5.7%2C17.96%2C1.86%2C17.71%2C11.57%2C36.98%2C33.73%2C46.26%2C53.17%2C16.69%2C34.99%2C13.37%2C75.21-8.83%2C106.96-5.16%2C7.38-6.39%2C8.54-6.97%2C6.57-.21-.72-1.81-10.46-3.56-21.65-3.7-23.67-8.53-44.19-13.64-57.93-8.08-21.78-7.31-13.5%2C4.41%2C47.27%2C2.76%2C14.3%2C5.33%2C28.14%2C5.72%2C30.75ZM754.03%2C473.95c-26.06%2C3.23-51.01-2.09-73.42-15.68-8.17-4.95-22.63-19.03-28.27-27.52-5.27-7.92-12.62-23.87-11.51-24.98.87-.87%2C20.96%2C2.3%2C32.67%2C5.15%2C11.41%2C2.79%2C29.91%2C9.06%2C47.51%2C16.12%2C8.36%2C3.35%2C15.41%2C5.88%2C15.66%2C5.62.71-.7-11.31-9.02-20.24-14.01-17.57-9.82-33.95-14.4-65.18-18.25-2.34-.29-4.25-.86-4.25-1.28%2C0-1.06%2C22.46-11.66%2C28.5-13.45%2C14.28-4.23%2C32.25-5.72%2C45.82-3.78%2C30.35%2C4.32%2C56.27%2C24.85%2C71.19%2C56.38%2C2.41%2C5.07%2C4.94%2C11.36%2C5.63%2C13.95%2C1.19%2C4.46%2C1.13%2C4.87-1.07%2C7.21-4.91%2C5.22-26.31%2C12.44-43.04%2C14.52h0Z%22/%3E%0A%3Cpath%20fill%3D%22%23313131%22%20d%3D%22M643.4%2C769.71l-8.9%2C2.79-137%2C.19c-129.27.18-137.49.09-145.6-1.63-19.99-4.25-37.74-14.05-53.51-29.56-15.05-14.81-24.61-31.04-30.21-51.29l-2.68-9.71v-124.8c-.03-75.5-.03-86.88%2C3.91-96.67%2C1.04-2.58%2C2.35-5.04%2C4.01-8.53%2C3.94-8.3%2C8.33-14.67%2C21.51-31.24%2C2.74-3.44%2C5.44-7.94%2C6.02-10%2C.58-2.1%2C1.04-13.76%2C1.04-26.39v-22.64l-9.77-.39c-8.42-.34-10.43-.77-14.41-3.11-10.53-6.17-12.67-19.12-4.67-28.23.71-.81%2C1.23-1.52%2C1.85-2.14%2C4.34-4.37%2C13.09-4.37%2C121.53-4.36h18.51c90.87%2C0%2C129.6.32%2C131.82%2C1.1%2C2.1.73%2C5.94%2C4.47%2C11.52%2C11.25%2C4.6%2C5.58%2C9.33%2C11.01%2C10.5%2C12.05%2C4.05%2C3.62%2C2.2%2C8.76-4.2%2C11.66-4.01%2C1.82-8.43%2C1.9-115.42%2C1.92l-111.25.02v25.95c0%2C15.08-.46%2C28.17-1.11%2C31.25-1.81%2C8.69-6.46%2C17.14-16.01%2C29.05-9.56%2C11.93-14.33%2C20.08-16.52%2C28.25-1.07%2C4.01-1.34%2C24-1.35%2C101.09-.01%2C92.57.06%2C96.38%2C1.98%2C104%2C5.53%2C22.06%2C21.47%2C40.94%2C42.64%2C50.54%2C1.83.83%2C3.3%2C1.55%2C4.8%2C2.16%2C9.25%2C3.78%2C20.05%2C3.75%2C127.63%2C3.5%2C5.47%2C0%2C11.2-.03%2C17.19-.04%2C120.74-.27%2C130.61-.42%2C135.2-2.04%2C20.27-7.12%2C36.56-20.91%2C45.13-38.21%2C7.17-14.46%2C6.77-9.02%2C7.38-101.5l.54-83.5%2C2.5-4.47c3.74-6.68%2C8.71-9.18%2C17.5-8.81%2C8.41.35%2C12.74%2C2.91%2C15.59%2C9.18%2C1.77%2C3.89%2C1.87%2C8.29%2C1.85%2C87.6-.01%2C88.81-.1%2C90.78-4.92%2C105-11.47%2C33.88-38.34%2C59.34-74.62%2C70.71h0ZM527%2C701.55c-10.25%2C1.81-35.77%2C2.64-45.65%2C1.5-60.13-6.95-106.23-45.02-126.7-104.61-5.59-16.3-7.87-28.97-7.97-44.44-.08-12.24.17-14.23%2C2.64-21.33%2C7.44-21.42%2C23.17-33.67%2C43.18-33.64%2C7.02.01%2C17.79%2C3.49%2C23.3%2C7.52%2C2.04%2C1.49%2C10.22%2C9.28%2C18.2%2C17.33%2C8.85%2C8.92%2C16.74%2C15.94%2C20.26%2C18%2C26.56%2C15.57%2C65.18%2C14.72%2C92.83-2.04%2C5.97-3.62%2C11.6-8.35%2C19.41-16.31%2C15.81-16.11%2C22.26-20.31%2C34.64-22.56%2C21.58-3.91%2C40.13%2C9.66%2C46.51%2C34.03%2C2.44%2C9.33%2C2.2%2C28.49-.52%2C41.5-7.5%2C35.78-27.71%2C72-51.69%2C92.64-19.15%2C16.48-43.56%2C28.04-68.44%2C32.41ZM479%2C686.38c1.38.25%2C11.27.33%2C22%2C.19%2C18.08-.24%2C20.34-.48%2C31-3.31%2C23.01-6.08%2C41.14-16.17%2C56.34-31.35l8.85-8.83-3.85-7.22c-5.81-10.93-15.9-20.57-27.54-26.31-13.91-6.87-28.23-9.12-41.7-6.57-6.5%2C1.23-19%2C6.2-23.78%2C9.45l-3.64%2C2.48-2.74-1.95c-5.06-3.6-15.31-7.9-22.81-9.57-26.83-5.97-59.06%2C8.41-71.1%2C31.73l-3.41%2C6.61%2C4.75%2C5.56c8.18%2C9.59%2C25.65%2C22.22%2C38.63%2C27.94%2C11.65%2C5.14%2C22.19%2C8.15%2C39%2C11.15h0Z%22/%3E%0A%3Cpath%20fill%3D%22%23c67c4e%22%20d%3D%22M479%2C686.38c-16.81-3-27.35-6.01-39-11.15-12.98-5.72-30.45-18.35-38.63-27.94l-4.75-5.56%2C3.41-6.61c12.04-23.32%2C44.27-37.7%2C71.1-31.73%2C7.5%2C1.67%2C17.75%2C5.97%2C22.81%2C9.57l2.74%2C1.95%2C3.64-2.48c4.78-3.25%2C17.28-8.22%2C23.78-9.45%2C13.47-2.55%2C27.79-.3%2C41.7%2C6.57%2C11.64%2C5.74%2C21.73%2C15.38%2C27.54%2C26.31l3.85%2C7.22-8.85%2C8.83c-15.2%2C15.18-33.33%2C25.27-56.34%2C31.35-10.66%2C2.83-12.92%2C3.07-31%2C3.31-10.73.14-20.62.06-22-.19Z%22/%3E%0A%3C/svg%3E");
+    background-size:contain; background-repeat:no-repeat; background-position:center;
+  }
+  .brand-mark.lg{ width:42px; height:42px; }
+  .title-with-brand{ display:flex; align-items:center; gap:10px; }
+  .btn-primary{
+    background:var(--brick); color:#fff; border:none; padding:15px 0; width:100%; border-radius:16px;
+    font-size:15px; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;
+    transition:transform .15s ease, background .2s ease;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .btn-primary:active{transform:scale(0.97); background:var(--brick-dark);}
+  .btn-primary:disabled{opacity:0.5; cursor:not-allowed;}
+  .btn-ghost{
+    background:transparent; border:1.5px solid var(--grey); color:var(--ink); padding:13px 0; width:100%;
+    border-radius:16px; font-size:14px; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .field-label{font-size:12px; font-weight:600; color:#9b9b9b; margin:0 0 6px; text-transform:uppercase; letter-spacing:.03em;}
+  .text-input{
+    width:100%; border:1.5px solid var(--grey); border-radius:14px; padding:13px 14px; font-size:13.5px;
+    font-family:'Poppins',sans-serif; outline:none; background:#fff; color:var(--ink);
+  }
+  .text-input:focus{border-color:var(--brick);}
+  .input-error{border-color:#c44 !important;}
+  .error-msg{font-size:11.5px; color:#c44; margin:6px 0 0; display:none;}
+  .error-msg.show{display:block;}
+
+  /* ---------- WELCOME ---------- */
+  .welcome-hero{ flex:1; background:var(--cream); display:flex; align-items:center; justify-content:center; padding:10px 20px; min-height:0; }
+  .welcome-hero svg{width:250px; max-height:100%;}
+  .welcome-bottom{ flex:none; background:var(--ink); color:#fff; border-radius:32px 32px 0 0; padding:32px 26px 36px; text-align:center; }
+  .welcome-bottom h2{font-size:25px; line-height:1.25; margin:0 0 10px; font-weight:700;}
+  .welcome-bottom p{font-size:13px; color:#bdbdbd; margin:0 0 22px; line-height:1.5;}
+
+  /* ---------- HOME ---------- */
+  #screen-home{background:var(--ink);}
+  .home-head{flex:none; padding:6px 22px 14px; color:#fff;}
+  .loc-label{font-size:11.5px; color:#9b9b9b; margin-bottom:2px;}
+  .loc-row{
+    display:flex; align-items:center; gap:6px; font-weight:600; font-size:15px; cursor:pointer;
+    background:none; border:none; color:#fff; font-family:'Poppins',sans-serif; padding:0;
+  }
+  .loc-row svg{width:14px; flex:none;}
+  .search-row{display:flex; gap:10px; margin:16px 0 4px;}
+  .search-box{ flex:1; display:flex; align-items:center; gap:8px; background:#1f1f1f; border-radius:14px; padding:13px 14px; }
+  .search-box svg{width:16px; color:#8d8d8d; flex:none;}
+  .search-box input{ background:none; border:none; outline:none; color:#fff; font-family:'Poppins',sans-serif; font-size:13.5px; width:100%; }
+  .search-box input::placeholder{color:#7a7a7a;}
+  .filter-trigger{
+    width:46px; height:46px; border-radius:14px; background:var(--brick); border:none;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative;
+  }
+  .filter-trigger svg{width:18px; height:18px; color:#fff; display:block;}
+  .filter-dot{
+    position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%;
+    background:#fff; border:2px solid var(--ink); display:none;
+  }
+  .cat-row-wrap{ position:relative; flex:none; }
+  .cat-row-wrap::after{
+    content:''; position:absolute; top:0; right:0; bottom:14px; width:28px;
+    background:linear-gradient(to right, transparent, var(--ink));
+    pointer-events:none;
+  }
+  .cat-row{ flex:none; display:flex; gap:10px; overflow-x:auto; padding:0 22px 14px; scrollbar-width:none; }
+  .cat-row::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:none; padding:9px 16px; border-radius:30px; font-size:12.5px; font-weight:500;
+    background:#1f1f1f; color:#cfcfcf; cursor:pointer; border:none; font-family:'Poppins',sans-serif; transition:all .15s ease;
+    display:flex; align-items:center; justify-content:center; line-height:1; white-space:nowrap;
+  }
+  .chip.active{background:var(--brick); color:#fff;}
+
+  .home-body{
+    background:var(--white); color:var(--ink); border-radius:28px 28px 0 0; flex:1; min-height:0;
+    padding:20px 22px 24px; display:flex; flex-direction:column;
+  }
+  .result-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .result-meta span{font-size:12.5px; color:#9b9b9b;}
+  .sort-pill{
+    font-size:12px; font-weight:600; color:var(--brick); background:var(--cream); padding:6px 12px;
+    border-radius:20px; border:none; cursor:pointer; font-family:'Poppins',sans-serif;
+    display:flex; align-items:center; justify-content:center; line-height:1; white-space:nowrap;
+  }
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .card{
+    background:var(--white); border:1px solid var(--grey); border-radius:18px; padding:10px; cursor:pointer;
+    transition:transform .15s ease; position:relative; display:flex; flex-direction:column; height:100%;
+  }
+  .card:active{transform:scale(0.97);}
+  .card-img{width:100%; height:96px; border-radius:14px; object-fit:contain; object-position:center bottom; margin-bottom:8px; background:var(--cream); padding:4px 0;}
+  .card-rating{display:flex; align-items:center; gap:4px; font-size:11px; font-weight:600; margin-bottom:4px;}
+  .card-rating svg{width:11px; color:#f5a623;}
+  .card-name{font-size:13.5px; font-weight:600; margin:0 0 1px;}
+  .card-sub{font-size:11px; color:#9b9b9b; margin:0 0 8px;}
+  .card-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto;}
+  .card-price{font-size:13.5px; font-weight:700; color:var(--brick);}
+  .add-btn{
+    width:26px; height:26px; border-radius:8px; background:var(--brick); border:none; color:#fff; font-size:16px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; line-height:1;
+  }
+  .fav-toggle-btn{
+    position:absolute; top:16px; right:16px; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.92);
+    border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:5;
+  }
+  .fav-toggle-btn svg{width:14px; color:#bdbdbd;}
+  .fav-toggle-btn.active svg{color:#c44; fill:#c44;}
+  .empty-state{text-align:center; padding:50px 10px; color:#9b9b9b; font-size:13px; grid-column:1/-1;}
+  .empty-state svg{width:46px; margin-bottom:10px; opacity:.5;}
+
+  /* bottom nav — true fixed footer (flex item, not absolute) */
+  .bottomnav{ flex:none; background:#fff; border-top:1px solid var(--grey); display:flex; justify-content:space-around; align-items:center; padding:11px 10px 12px; }
+  .navbtn{
+    background:none; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:#bdbdbd; position:relative; font-family:'Poppins',sans-serif; font-size:10.5px;
+  }
+  .navbtn svg{width:21px; height:21px; display:block;}
+  .navbtn.active{color:var(--brick);}
+  .nav-badge{
+    position:absolute; top:-4px; right:-8px; background:var(--brick); color:#fff; font-size:9px; font-weight:700;
+    border-radius:50%; width:15px; height:15px; display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- BOTTOM SHEETS (filter / location / address / payment) ---------- */
+  .sheet-overlay{ position:absolute; inset:0; background:rgba(0,0,0,0.45); z-index:140; display:none; }
+  .sheet-overlay.show{display:block;}
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:26px 26px 0 0;
+    padding:10px 22px 28px; max-height:80%; overflow-y:auto;
+    transform:translateY(100%); transition:transform .28s ease;
+  }
+  .sheet-overlay.show .sheet{transform:translateY(0);}
+  .sheet-handle{width:40px; height:4px; background:var(--grey); border-radius:4px; margin:8px auto 16px;}
+  .sheet h3{font-size:17px; margin:0 0 4px;}
+  .filter-group{margin:18px 0;}
+  .filter-group h4{font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:#9b9b9b; margin:0 0 10px;}
+  .filter-options{display:flex; flex-wrap:wrap; gap:8px;}
+  .opt-chip{
+    padding:9px 16px; border-radius:30px; border:1.5px solid var(--grey); background:#fff; font-size:13px;
+    font-weight:500; cursor:pointer; font-family:'Poppins',sans-serif; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; line-height:1; white-space:nowrap;
+  }
+  .opt-chip.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+  .price-row{display:flex; align-items:center; gap:10px; font-size:13px; color:#7a7a7a;}
+  .price-row input[type=range]{flex:1; accent-color:var(--brick);}
+  .sheet-actions{display:flex; gap:10px; margin-top:22px;}
+  .btn-clear{flex:1; background:none; border:none; font-weight:600; color:#9b9b9b; cursor:pointer; font-family:'Poppins',sans-serif;}
+
+  .pick-list-row{
+    display:flex; align-items:center; gap:12px; padding:14px 4px; border-bottom:1px solid var(--grey); cursor:pointer;
+  }
+  .pick-list-row:last-child{border-bottom:none;}
+  .pick-list-row .plr-icon{
+    width:38px; height:38px; border-radius:11px; background:var(--cream); display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .pick-list-row .plr-icon svg{width:17px; color:var(--brick);}
+  .pick-list-row .plr-info{flex:1;}
+  .pick-list-row .plr-title{font-size:13.5px; font-weight:600; margin:0;}
+  .pick-list-row .plr-sub{font-size:11.5px; color:#9b9b9b; margin:1px 0 0;}
+  .plr-radio{
+    width:21px; height:21px; border-radius:50%; border:1.5px solid var(--grey); flex:none; position:relative;
+  }
+  .pick-list-row.selected .plr-radio{border-color:var(--brick);}
+  .pick-list-row.selected .plr-radio::after{
+    content:''; position:absolute; inset:3px; border-radius:50%; background:var(--brick);
+  }
+  .add-new-row{
+    display:flex; align-items:center; gap:10px; padding:14px 4px; cursor:pointer; color:var(--brick); font-weight:600; font-size:13.5px;
+  }
+  .add-new-row svg{width:18px;}
+  .manual-divider{
+    display:flex; align-items:center; gap:10px; margin:18px 0 16px; color:#9b9b9b; font-size:11.5px; font-weight:600;
+  }
+  .manual-divider::before, .manual-divider::after{ content:''; flex:1; height:1px; background:var(--grey); }
+  .add-form{ padding-top:6px; }
+  .add-form .form-row-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .sheet-back-row{
+    display:flex; align-items:center; gap:8px; color:#9b9b9b; font-size:12.5px; font-weight:600; cursor:pointer;
+    margin-bottom:6px; background:none; border:none; font-family:'Poppins',sans-serif; padding:0;
+  }
+  .sheet-back-row svg{width:14px;}
+
+  /* ---------- DETAIL ---------- */
+  .detail-img-wrap{flex:none; padding:6px 22px 0;}
+  .detail-img{width:100%; height:220px; object-fit:contain; border-radius:24px; background:var(--cream); padding:10px 0;}
+  .detail-body{padding:18px 22px 28px;}
+  .detail-head{display:flex; justify-content:space-between; align-items:flex-start;}
+  .detail-name{font-size:21px; font-weight:700; margin:0 0 2px;}
+  .detail-sub{font-size:12.5px; color:#9b9b9b;}
+  .detail-price-tag{font-size:19px; font-weight:700; color:var(--brick);}
+  .detail-rating{display:flex; align-items:center; gap:5px; font-size:12.5px; margin:10px 0 16px; color:#9b9b9b;}
+  .detail-rating svg{width:13px; color:#f5a623;}
+  .detail-rating b{color:var(--ink);}
+  .icon-pills{display:flex; gap:10px; margin-bottom:18px;}
+  .icon-pill{width:42px; height:42px; border-radius:12px; background:var(--cream); display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .section-label{font-size:14px; font-weight:600; margin:18px 0 8px;}
+  .desc-text{font-size:13px; line-height:1.6; color:#7a7a7a; margin:0;}
+  .size-row{display:flex; gap:10px; margin-top:10px;}
+  .size-pill{
+    flex:1; padding:13px 0; border-radius:14px; border:1.5px solid var(--grey);
+    font-weight:600; font-size:14px; cursor:pointer; background:#fff; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .size-pill.active{background:var(--cream); border-color:var(--brick); color:var(--brick);}
+  .qty-row{display:flex; align-items:center; justify-content:space-between; margin-top:18px;}
+  .qty-ctrl{display:flex; align-items:center; gap:14px; background:var(--cream); border-radius:14px; padding:8px 14px;}
+  .qty-btn{background:none; border:none; font-size:17px; font-weight:700; color:var(--brick); cursor:pointer; width:20px;}
+  .qty-num{font-weight:700; font-size:15px; min-width:18px; text-align:center;}
+
+  .bottom-bar{ flex:none; background:#fff; border-top:1px solid var(--grey); padding:14px 22px 22px; display:flex; gap:14px; align-items:center; }
+  .bottom-bar .price-block{flex:none;}
+  .bottom-bar .price-block .lbl{font-size:11px; color:#9b9b9b;}
+  .bottom-bar .price-block .val{font-size:17px; font-weight:700; color:var(--ink);}
+  .bottom-bar .btn-primary{flex:1;}
+
+  /* ---------- CART (= subscription builder) ---------- */
+  .cart-list{padding:6px 22px 0;}
+  .cart-item{display:flex; gap:12px; align-items:center; padding:14px 0; border-bottom:1px solid var(--grey);}
+  .cart-item img{width:58px; height:58px; border-radius:14px; object-fit:contain; background:var(--cream); padding:2px;}
+  .cart-item .ci-info{flex:1;}
+  .cart-item .ci-name{font-size:14px; font-weight:600; margin:0 0 2px;}
+  .cart-item .ci-sub{font-size:11.5px; color:#9b9b9b; margin:0;}
+  .cart-item .ci-price{font-size:13px; font-weight:700; color:var(--brick); margin-top:4px;}
+  .ci-qty{display:flex; align-items:center; gap:10px; background:var(--cream); border-radius:10px; padding:6px 10px;}
+  .ci-qty button{background:none; border:none; font-weight:700; color:var(--brick); cursor:pointer; font-size:14px;}
+
+  .sub-section{padding:18px 22px 6px;}
+  .sub-step-label{
+    display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--brick);
+    text-transform:uppercase; letter-spacing:.05em; margin:0 0 10px;
+  }
+  .sub-step-label .num{
+    width:20px; height:20px; border-radius:50%; background:var(--brick); color:#fff; display:flex;
+    align-items:center; justify-content:center; font-size:11px; flex:none;
+  }
+
+  .freq-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;}
+  .freq-card{
+    border:1.5px solid var(--grey); border-radius:16px; padding:14px 12px; cursor:pointer; text-align:left;
+    background:#fff; font-family:'Poppins',sans-serif;
+  }
+  .freq-card.active{border-color:var(--brick); background:var(--cream);}
+  .freq-card .fc-title{font-size:13.5px; font-weight:700; margin:0 0 2px; color:var(--ink);}
+  .freq-card .fc-sub{font-size:11px; color:#9b9b9b; margin:0;}
+  .freq-card .fc-save{
+    display:inline-block; margin-top:6px; font-size:10px; font-weight:700; color:var(--green); background:#e7f0e3;
+    padding:2px 7px; border-radius:8px;
+  }
+
+  .cal-wrap{border:1.5px solid var(--grey); border-radius:18px; padding:16px; margin-top:4px;}
+  .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .cal-head .cal-month{font-size:14.5px; font-weight:700;}
+  .cal-nav{display:flex; gap:6px;}
+  .cal-nav button{
+    width:30px; height:30px; border-radius:9px; border:none; background:var(--cream); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .cal-nav button:disabled{opacity:0.35; cursor:not-allowed;}
+  .cal-nav svg{width:14px; height:14px; color:var(--ink); display:block;}
+  .cal-dow{
+    display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:10.5px; color:#9b9b9b;
+    margin-bottom:6px; font-weight:600;
+  }
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .cal-cell{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:12.5px; border-radius:10px;
+    cursor:pointer; color:var(--ink); position:relative; background:none; border:none; font-family:'Poppins',sans-serif;
+  }
+  .cal-cell.empty{visibility:hidden; cursor:default;}
+  .cal-cell.disabled{color:#d8d8d8; cursor:not-allowed;}
+  .cal-cell.today::after{
+    content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:4px; height:4px;
+    border-radius:50%; background:var(--brick);
+  }
+  .cal-cell.selected{background:var(--brick); color:#fff; font-weight:700;}
+  .cal-cell.selected.today::after{background:#fff;}
+
+  .slot-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  .slot-pill{
+    border:1.5px solid var(--grey); border-radius:14px; padding:11px 10px; cursor:pointer;
+    background:#fff; font-family:'Poppins',sans-serif; font-size:12.5px; font-weight:600; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .slot-pill.active{background:var(--cream); border-color:var(--brick); color:var(--brick);}
+
+  .row-select{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; border:1.5px solid var(--grey);
+    border-radius:14px; padding:13px 14px; cursor:pointer; background:#fff;
+  }
+  .row-select .rs-left{display:flex; align-items:center; gap:10px; min-width:0;}
+  .row-select .rs-icon{width:34px; height:34px; border-radius:10px; background:var(--cream); display:flex; align-items:center; justify-content:center; flex:none;}
+  .row-select .rs-icon svg{width:15px; color:var(--brick);}
+  .row-select .rs-text{min-width:0;}
+  .row-select .rs-title{font-size:13px; font-weight:600; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .row-select .rs-sub{font-size:11px; color:#9b9b9b; margin:1px 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .row-select .rs-chevron{width:16px; color:#bdbdbd; flex:none;}
+
+  .coupon-row{display:flex; gap:10px;}
+  .coupon-row input{ flex:1; border:1.5px solid var(--grey); border-radius:14px; padding:13px 14px; font-size:13px; font-family:'Poppins',sans-serif; outline:none; }
+  .coupon-row input:focus{border-color:var(--brick);}
+  .coupon-apply{
+    background:var(--ink); color:#fff; border:none; border-radius:14px; padding:0 18px; font-weight:600;
+    font-size:13px; cursor:pointer; font-family:'Poppins',sans-serif;
+  }
+  .coupon-chip{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--cream);
+    border:1.5px dashed var(--brick); border-radius:14px; padding:11px 14px; margin-top:10px;
+  }
+  .coupon-chip span{font-size:12.5px; font-weight:600; color:var(--brick);}
+  .coupon-chip button{background:none; border:none; color:#9b9b9b; font-size:11px; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;}
+  .error-msg.coupon-err{margin-top:8px;}
+
+  .sub-summary{background:var(--cream); border-radius:18px; padding:16px 18px; margin:16px 22px 0;}
+  .sub-summary .ss-row{display:flex; justify-content:space-between; gap:10px; font-size:12.5px; color:#7a7a7a; margin-bottom:8px;}
+  .sub-summary .ss-row:last-child{margin-bottom:0;}
+  .sub-summary .ss-row b{color:var(--ink); font-weight:600; text-align:right;}
+  .sub-summary .ss-row.tot{border-top:1px solid #ddd0c5; margin-top:10px; padding-top:10px; font-size:15px;}
+  .sub-summary .ss-row.tot b{color:var(--brick); font-size:16px;}
+  .strike{font-size:11px; color:#9b9b9b; text-decoration:line-through; font-weight:400; margin-left:5px;}
+
+  /* ---------- payment method sheet ---------- */
+  .pay-card-visual{
+    border-radius:16px; padding:16px; color:#fff; position:relative; overflow:hidden;
+    background:linear-gradient(135deg, var(--ink) 0%, #4a3225 100%);
+  }
+  .pay-card-visual .pc-brand{font-size:11px; font-weight:700; letter-spacing:.06em; opacity:0.8; text-transform:uppercase;}
+  .pay-card-visual .pc-number{font-size:15px; font-weight:600; letter-spacing:.08em; margin:14px 0 10px;}
+  .pay-card-visual .pc-foot{display:flex; justify-content:space-between; font-size:10.5px; opacity:0.75;}
+
+  /* ---------- success ---------- */
+  .success-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 30px; text-align:center; }
+  .success-circle{
+    width:90px; height:90px; border-radius:50%; background:var(--cream); display:flex; align-items:center; justify-content:center; margin-bottom:24px;
+  }
+  .success-circle svg{width:42px; color:var(--brick);}
+  .success-wrap h2{font-size:20px; margin:0 0 8px;}
+  .success-wrap p{font-size:13px; color:#9b9b9b; line-height:1.6; margin:0 0 28px;}
+
+  /* ---------- my subscriptions ---------- */
+  .myssub-card{border:1.5px solid var(--grey); border-radius:18px; padding:14px; margin-bottom:12px; display:flex; gap:12px;}
+  .myssub-card img{width:50px; height:50px; border-radius:13px; object-fit:contain; background:var(--cream); flex:none; padding:2px;}
+  .myssub-card .ms-info{flex:1;}
+  .myssub-card .ms-name{font-size:13.5px; font-weight:700; margin:0 0 2px;}
+  .myssub-card .ms-meta{font-size:11px; color:#9b9b9b; margin:0; line-height:1.5;}
+  .myssub-card .ms-status{
+    font-size:10px; font-weight:700; color:var(--green); background:#e7f0e3; padding:3px 9px; border-radius:8px;
+    display:inline-block; margin-top:6px;
+  }
+  .ms-cancel{background:none; border:none; color:#c44; font-size:11px; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif; align-self:flex-start;}
+
+  /* ---------- account / login ---------- */
+  .account-hero{
+    flex:none; background:var(--cream); color:var(--ink); padding:22px 22px 26px; text-align:center;
+    border-radius:0 0 28px 28px;
+  }
+  .account-avatar{
+    width:64px; height:64px; border-radius:50%; background:var(--brick); color:#fff; font-size:22px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; margin:0 auto 12px;
+    box-shadow:0 6px 16px rgba(163,93,49,0.25);
+  }
+  .account-hero h2{font-size:17px; margin:0 0 2px; color:var(--ink);}
+  .account-hero p{font-size:12px; color:#9b9b9b; margin:0;}
+  .login-form{padding:24px 24px 0;}
+  .login-form .lf-title{font-size:19px; font-weight:700; margin:4px 0 4px;}
+  .login-form .lf-sub{font-size:12.5px; color:#9b9b9b; margin:0 0 22px;}
+  .field-group{margin-bottom:16px;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 22px 18px;}
+  .stat-box{background:var(--cream); border-radius:14px; padding:12px; text-align:center;}
+  .stat-box .sv{font-size:17px; font-weight:700; color:var(--brick);}
+  .stat-box .sl{font-size:10.5px; color:#9b9b9b; margin-top:2px;}
+  .account-menu-row{
+    display:flex; align-items:center; gap:12px; padding:14px 22px; border-bottom:1px solid var(--grey); cursor:pointer;
+  }
+  .account-menu-row .amr-icon{width:36px; height:36px; border-radius:10px; background:var(--cream); display:flex; align-items:center; justify-content:center; flex:none;}
+  .account-menu-row .amr-icon svg{width:16px; color:var(--brick);}
+  .account-menu-row .amr-text{flex:1; font-size:13.5px; font-weight:500;}
+  .account-menu-row svg.chev{width:15px; color:#bdbdbd;}
+  .logout-row{color:#c44;}
+  .logout-row .amr-icon{background:#fbe9e9;}
+  .logout-row .amr-icon svg{color:#c44;}
+
+  /* toast */
+  .toast{
+    position:absolute; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:13px 20px; border-radius:14px; font-size:13px; font-weight:500;
+    opacity:0; transition:all .25s ease; pointer-events:none; z-index:300; white-space:nowrap;
+    display:flex; align-items:center; gap:8px;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast svg{width:14px; color:#9be07a;}
+
+  ::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="phone-sidebtn power"></div>
+  <div class="phone-sidebtn vol-up"></div>
+  <div class="phone-sidebtn vol-down"></div>
+  <div class="app-shell" id="appShell">
+    <div class="notch"><span class="cam"></span><span class="spk"></span></div>
+    <div class="home-indicator" id="homeIndicator"></div>
+
+    <!-- ============ GLOBAL SHEETS (available from any screen) ============ -->
+
+    <!-- Location sheet -->
+    <div class="sheet-overlay" id="locationOverlay" onclick="if(event.target===this) closeSheet('locationOverlay')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <h3>Choose a city</h3>
+        <div id="locationList" style="margin-top:8px;"></div>
+        <div class="manual-divider"><span>or enter manually</span></div>
+        <div class="field-group">
+          <p class="field-label">City or address</p>
+          <input type="text" class="text-input" id="manualLocationInput" placeholder="e.g. Baden-Baden, Germany">
+        </div>
+        <button class="btn-primary" onclick="setManualLocation()">Use this location</button>
+      </div>
+    </div>
+
+    <!-- Address sheet -->
+    <div class="sheet-overlay" id="addressOverlay" onclick="if(event.target===this) closeSheet('addressOverlay')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+
+        <div id="addressListView">
+          <h3>Delivery address</h3>
+          <div id="addressList" style="margin-top:8px;"></div>
+          <div class="add-new-row" onclick="showAddressForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Add new address
+          </div>
+        </div>
+
+        <div id="addressFormView" style="display:none;">
+          <button class="sheet-back-row" onclick="hideAddressForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back
+          </button>
+          <h3>Add new address</h3>
+          <div class="add-form">
+            <div class="field-group">
+              <p class="field-label">Label</p>
+              <input type="text" class="text-input" id="newAddrLabel" placeholder="e.g. Home, Work">
+            </div>
+            <div class="field-group">
+              <p class="field-label">Street and number</p>
+              <input type="text" class="text-input" id="newAddrLine" placeholder="e.g. Akademiestr. 25">
+            </div>
+            <div class="field-group form-row-2">
+              <div>
+                <p class="field-label">Postal code</p>
+                <input type="text" class="text-input" id="newAddrZip" placeholder="76133">
+              </div>
+              <div>
+                <p class="field-label">City</p>
+                <input type="text" class="text-input" id="newAddrCity" placeholder="Karlsruhe">
+              </div>
+            </div>
+            <p class="error-msg" id="addrFormError">Please fill in label, street and city.</p>
+            <button class="btn-primary" onclick="saveNewAddress()" style="margin-top:6px;">Save address</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment sheet -->
+    <div class="sheet-overlay" id="paymentOverlay" onclick="if(event.target===this) closeSheet('paymentOverlay')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+
+        <div id="paymentListView">
+          <h3>Payment method</h3>
+          <div id="paymentList" style="margin-top:8px;"></div>
+          <div class="add-new-row" onclick="showPaymentForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Add new card
+          </div>
+        </div>
+
+        <div id="paymentFormView" style="display:none;">
+          <button class="sheet-back-row" onclick="hidePaymentForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Back
+          </button>
+          <h3>Add new card</h3>
+          <div class="add-form">
+            <div class="field-group">
+              <p class="field-label">Cardholder name</p>
+              <input type="text" class="text-input" id="newCardName" placeholder="e.g. Dmytro Dobrovolskyi">
+            </div>
+            <div class="field-group">
+              <p class="field-label">Card number</p>
+              <input type="text" class="text-input" id="newCardNumber" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber(this)">
+            </div>
+            <div class="field-group form-row-2">
+              <div>
+                <p class="field-label">Expiry</p>
+                <input type="text" class="text-input" id="newCardExpiry" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)">
+              </div>
+              <div>
+                <p class="field-label">CVC</p>
+                <input type="text" class="text-input" id="newCardCvc" placeholder="123" maxlength="3" inputmode="numeric">
+              </div>
+            </div>
+            <p class="error-msg" id="cardFormError">Please fill in all card fields correctly.</p>
+            <button class="btn-primary" onclick="saveNewCard()" style="margin-top:6px;">Save card</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subscriptions sheet -->
+    <div class="sheet-overlay" id="subscriptionsOverlay" onclick="if(event.target===this) closeSheet('subscriptionsOverlay')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <h3>My subscriptions</h3>
+        <div id="mysubsList" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Feature Info sheet -->
+    <div class="sheet-overlay" id="featureOverlay" onclick="if(event.target===this) closeSheet('featureOverlay')">
+      <div class="sheet" style="padding-bottom:34px;">
+        <div class="sheet-handle"></div>
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px; margin-top:8px;">
+          <div class="icon-pill" id="featureIcon" style="width:48px; height:48px; font-size:22px; flex:none; border-radius:14px;"></div>
+          <h3 id="featureTitle" style="margin:0; font-size:18px;"></h3>
+        </div>
+        <p id="featureDesc" class="desc-text" style="color:var(--ink); font-size:13.5px;"></p>
+      </div>
+    </div>
+
+
+  <!-- ================= WELCOME ================= -->
+  <section class="screen active" id="screen-welcome">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="welcome-hero">
+      <svg viewBox="0 0 280 380" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="140" cy="365" rx="72" ry="9" fill="#000000" opacity="0.08"/>
+        <path d="M73 60 Q73 36 140 36 Q207 36 207 60 L213 82 Q213 90 203 90 L77 90 Q67 90 67 82 Z" fill="#313131"/>
+        <ellipse cx="140" cy="60" rx="67" ry="13" fill="#3a3a3a"/>
+        <rect x="118" y="30" width="44" height="11" rx="5" fill="#1a1a1a"/>
+        <circle cx="180" cy="67" r="4.5" fill="#1a1a1a"/>
+        <path d="M76 94 L87 340 Q89 358 107 358 L173 358 Q191 358 193 340 L204 94 Z" fill="#fdfdfd" stroke="#ece4dd" stroke-width="1.5"/>
+        <path d="M83 158 L94 288 Q95 299 106 299 L174 299 Q185 299 186 288 L197 158 Z" fill="#c8825a"/>
+        <path d="M83 158 L197 158 L195 178 L85 178 Z" fill="#b16f49"/>
+        <path d="M94 288 L186 288 L185 280 L95 280 Z" fill="#a8643f" opacity="0.45"/>
+        <g transform="translate(140, 228) scale(0.105) translate(-512,-512)">
+          <path fill="#4d6c40" d="M733.27,359.95c-18.35,3.73-37.69,1.94-53.88-5l-4.72-2.02,8.42-6.18c4.62-3.4,19.44-13.81,32.91-23.12,28.86-19.95,44.81-31.86,43.33-32.35-1.68-.56-11.52,3.44-23.65,9.6-13.69,6.96-32.34,19.14-52,33.95-8.15,6.14-15.07,11.17-15.39,11.17-1.34,0,.66-24,2.62-31.41,2.91-11,10.7-26.71,17.58-35.45,14.15-17.96,39.19-31.81,66.55-36.79,11.66-2.13,39.17-2.4,49.62-.5,11.05,2.01,11.15,2.22,9,19.24-2.18,17.37-6.17,31.15-13.16,45.54-14.69,30.22-35.72,46.89-67.23,53.32h0ZM615.53,352.25c.38,2.61.53,4.74.33,4.74-1.31-.04-14.27-7.97-18.84-11.52-7-5.45-19.63-18.46-24.24-24.97-9.52-13.43-16.74-32.76-18.87-50.5-3.2-26.61,5.59-63.36,20.27-84.75,4.08-5.94,6.38-5.7,17.96,1.86,17.71,11.57,36.98,33.73,46.26,53.17,16.69,34.99,13.37,75.21-8.83,106.96-5.16,7.38-6.39,8.54-6.97,6.57-.21-.72-1.81-10.46-3.56-21.65-3.7-23.67-8.53-44.19-13.64-57.93-8.08-21.78-7.31-13.5,4.41,47.27,2.76,14.3,5.33,28.14,5.72,30.75ZM754.03,473.95c-26.06,3.23-51.01-2.09-73.42-15.68-8.17-4.95-22.63-19.03-28.27-27.52-5.27-7.92-12.62-23.87-11.51-24.98.87-.87,20.96,2.3,32.67,5.15,11.41,2.79,29.91,9.06,47.51,16.12,8.36,3.35,15.41,5.88,15.66,5.62.71-.7-11.31-9.02-20.24-14.01-17.57-9.82-33.95-14.4-65.18-18.25-2.34-.29-4.25-.86-4.25-1.28,0-1.06,22.46-11.66,28.5-13.45,14.28-4.23,32.25-5.72,45.82-3.78,30.35,4.32,56.27,24.85,71.19,56.38,2.41,5.07,4.94,11.36,5.63,13.95,1.19,4.46,1.13,4.87-1.07,7.21-4.91,5.22-26.31,12.44-43.04,14.52h0Z"/>
+          <path fill="#313131" d="M643.4,769.71l-8.9,2.79-137,.19c-129.27.18-137.49.09-145.6-1.63-19.99-4.25-37.74-14.05-53.51-29.56-15.05-14.81-24.61-31.04-30.21-51.29l-2.68-9.71v-124.8c-.03-75.5-.03-86.88,3.91-96.67,1.04-2.58,2.35-5.04,4.01-8.53,3.94-8.3,8.33-14.67,21.51-31.24,2.74-3.44,5.44-7.94,6.02-10,.58-2.1,1.04-13.76,1.04-26.39v-22.64l-9.77-.39c-8.42-.34-10.43-.77-14.41-3.11-10.53-6.17-12.67-19.12-4.67-28.23.71-.81,1.23-1.52,1.85-2.14,4.34-4.37,13.09-4.37,121.53-4.36h18.51c90.87,0,129.6.32,131.82,1.1,2.1.73,5.94,4.47,11.52,11.25,4.6,5.58,9.33,11.01,10.5,12.05,4.05,3.62,2.2,8.76-4.2,11.66-4.01,1.82-8.43,1.9-115.42,1.92l-111.25.02v25.95c0,15.08-.46,28.17-1.11,31.25-1.81,8.69-6.46,17.14-16.01,29.05-9.56,11.93-14.33,20.08-16.52,28.25-1.07,4.01-1.34,24-1.35,101.09-.01,92.57.06,96.38,1.98,104,5.53,22.06,21.47,40.94,42.64,50.54,1.83.83,3.3,1.55,4.8,2.16,9.25,3.78,20.05,3.75,127.63,3.5,5.47,0,11.2-.03,17.19-.04,120.74-.27,130.61-.42,135.2-2.04,20.27-7.12,36.56-20.91,45.13-38.21,7.17-14.46,6.77-9.02,7.38-101.5l.54-83.5,2.5-4.47c3.74-6.68,8.71-9.18,17.5-8.81,8.41.35,12.74,2.91,15.59,9.18,1.77,3.89,1.87,8.29,1.85,87.6-.01,88.81-.1,90.78-4.92,105-11.47,33.88-38.34,59.34-74.62,70.71h0ZM527,701.55c-10.25,1.81-35.77,2.64-45.65,1.5-60.13-6.95-106.23-45.02-126.7-104.61-5.59-16.3-7.87-28.97-7.97-44.44-.08-12.24.17-14.23,2.64-21.33,7.44-21.42,23.17-33.67,43.18-33.64,7.02.01,17.79,3.49,23.3,7.52,2.04,1.49,10.22,9.28,18.2,17.33,8.85,8.92,16.74,15.94,20.26,18,26.56,15.57,65.18,14.72,92.83-2.04,5.97-3.62,11.6-8.35,19.41-16.31,15.81-16.11,22.26-20.31,34.64-22.56,21.58-3.91,40.13,9.66,46.51,34.03,2.44,9.33,2.2,28.49-.52,41.5-7.5,35.78-27.71,72-51.69,92.64-19.15,16.48-43.56,28.04-68.44,32.41ZM479,686.38c1.38.25,11.27.33,22,.19,18.08-.24,20.34-.48,31-3.31,23.01-6.08,41.14-16.17,56.34-31.35l8.85-8.83-3.85-7.22c-5.81-10.93-15.9-20.57-27.54-26.31-13.91-6.87-28.23-9.12-41.7-6.57-6.5,1.23-19,6.2-23.78,9.45l-3.64,2.48-2.74-1.95c-5.06-3.6-15.31-7.9-22.81-9.57-26.83-5.97-59.06,8.41-71.1,31.73l-3.41,6.61,4.75,5.56c8.18,9.59,25.65,22.22,38.63,27.94,11.65,5.14,22.19,8.15,39,11.15h0Z"/>
+          <path fill="#c67c4e" d="M479,686.38c-16.81-3-27.35-6.01-39-11.15-12.98-5.72-30.45-18.35-38.63-27.94l-4.75-5.56,3.41-6.61c12.04-23.32,44.27-37.7,71.1-31.73,7.5,1.67,17.75,5.97,22.81,9.57l2.74,1.95,3.64-2.48c4.78-3.25,17.28-8.22,23.78-9.45,13.47-2.55,27.79-.3,41.7,6.57,11.64,5.74,21.73,15.38,27.54,26.31l3.85,7.22-8.85,8.83c-15.2,15.18-33.33,25.27-56.34,31.35-10.66,2.83-12.92,3.07-31,3.31-10.73.14-20.62.06-22-.19Z"/>
+        </g>
+        <path d="M90 100 L85 288" stroke="#ffffff" stroke-width="3" opacity="0.3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="welcome-bottom">
+      <h2>Your favorite drink.<br>Exactly when you<br>need it.</h2>
+      <p>Pick your coffee, add it to the cart, then set a delivery schedule — we'll bring it automatically.</p>
+      <button class="btn-primary" onclick="goTo('home')">Get Started</button>
+    </div>
+  </section>
+
+  <!-- ================= HOME ================= -->
+  <section class="screen" id="screen-home">
+    <div class="statusbar on-dark"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="home-head">
+      <div class="loc-label">Location</div>
+      <button class="loc-row" onclick="openLocationSheet()">
+        <span id="locLabel">Karlsruhe, Germany</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="search-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Search coffee, matcha..." oninput="renderGrid()">
+        </div>
+        <button class="filter-trigger" onclick="openFilters()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          <span class="filter-dot" id="filterDot"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="cat-row-wrap">
+      <div class="cat-row" id="catRow"></div>
+    </div>
+
+    <div class="home-body">
+      <div class="result-meta">
+        <span id="resultCount">12 drinks</span>
+        <button class="sort-pill" onclick="toggleSort()" id="sortPill">Sort: Popular</button>
+      </div>
+      <div class="scroll-area" style="flex:1; min-height:0;">
+        <div class="grid" id="productGrid"></div>
+      </div>
+    </div>
+
+    <div class="bottomnav">
+      <button class="navbtn active" data-nav="home" onclick="setNav('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Home
+      </button>
+      <button class="navbtn" data-nav="fav" onclick="goTo('favorites')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        Favorites
+      </button>
+      <button class="navbtn" data-nav="cart" onclick="goTo('cart')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+        Cart
+        <span class="nav-badge" id="cartBadge" style="display:none;">0</span>
+      </button>
+      <button class="navbtn" data-nav="account" onclick="goTo('account')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Account
+      </button>
+    </div>
+
+    <!-- Filter sheet -->
+    <div class="sheet-overlay" id="filterOverlay" onclick="if(event.target===this) closeSheet('filterOverlay')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <h3>Filters</h3>
+        <div class="filter-group">
+          <h4>Category</h4>
+          <div class="filter-options" id="filterCatOptions"></div>
+        </div>
+        <div class="filter-group">
+          <h4>Size</h4>
+          <div class="filter-options" id="filterSizeOptions">
+            <button class="opt-chip" data-size="S" onclick="toggleFilterChip(this,'size')">S</button>
+            <button class="opt-chip" data-size="M" onclick="toggleFilterChip(this,'size')">M</button>
+            <button class="opt-chip" data-size="L" onclick="toggleFilterChip(this,'size')">L</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Temperature</h4>
+          <div class="filter-options" id="filterTempOptions">
+            <button class="opt-chip" data-feat="hot" onclick="toggleFilterChip(this,'features')">Hot</button>
+            <button class="opt-chip" data-feat="cold" onclick="toggleFilterChip(this,'features')">Cold</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Caffeine</h4>
+          <div class="filter-options" id="filterCaffOptions">
+            <button class="opt-chip" data-feat="caffeine" onclick="toggleFilterChip(this,'features')">Caffeinated</button>
+            <button class="opt-chip" data-feat="decaf" onclick="toggleFilterChip(this,'features')">Decaf</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>Max price: <b id="priceVal">€6.00</b></h4>
+          <div class="price-row">
+            <span>€2</span>
+            <input type="range" min="2" max="6" step="0.25" value="6" id="priceRange" oninput="onPriceChange()">
+            <span>€6</span>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn-clear" onclick="clearFilters()">Clear all</button>
+          <button class="btn-primary" style="flex:2" onclick="applyFilters()">Show results</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAVORITES ================= -->
+  <section class="screen" id="screen-favorites">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="topbar">
+      <button class="iconbtn" onclick="goTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 class="title title-with-brand"><span class="brand-mark"></span>Favorites</h1>
+      <div style="width:40px;"></div>
+    </div>
+    <div class="scroll-area">
+      <div style="padding:14px 22px 28px;">
+        <div class="grid" id="favoritesGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DETAIL ================= -->
+  <section class="screen" id="screen-detail">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="topbar">
+      <button class="iconbtn" onclick="goTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 class="title title-with-brand"><span class="brand-mark"></span>Detail</h1>
+      <button class="iconbtn" id="favBtn" onclick="toggleFav()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      </button>
+    </div>
+    <div class="scroll-area">
+      <div class="detail-img-wrap">
+        <img class="detail-img" id="detailImg" src="" alt="" onerror="onImgError(this)">
+      </div>
+      <div class="detail-body">
+        <div class="detail-head">
+          <div>
+            <h2 class="detail-name" id="detailName">—</h2>
+            <div class="detail-sub" id="detailSub">—</div>
+          </div>
+          <div class="detail-price-tag" id="detailPrice">€0.00</div>
+        </div>
+        <div class="detail-rating">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+          <b id="detailRating">4.8</b> <span id="detailReviews">(230 reviews)</span>
+        </div>
+        <div class="icon-pills" id="detailIcons">
+        </div>
+        <div class="section-label">Description</div>
+        <p class="desc-text" id="detailDesc">—</p>
+
+        <div class="section-label">Size</div>
+        <div class="size-row" id="sizeRow">
+          <div class="size-pill" data-size="S" onclick="selectSize(this)">S</div>
+          <div class="size-pill active" data-size="M" onclick="selectSize(this)">M</div>
+          <div class="size-pill" data-size="L" onclick="selectSize(this)">L</div>
+        </div>
+
+        <div class="qty-row">
+          <div class="section-label" style="margin:0;">Quantity</div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <span class="qty-num" id="qtyNum">1</span>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <div class="price-block">
+        <div class="lbl">Price</div>
+        <div class="val" id="detailTotalPrice">€4.49</div>
+      </div>
+      <button class="btn-primary" onclick="addToCart()">Add to cart</button>
+    </div>
+  </section>
+
+  <!-- ================= CART = SUBSCRIPTION + CHECKOUT BUILDER ================= -->
+  <section class="screen" id="screen-cart">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="topbar">
+      <button class="iconbtn" onclick="goTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 class="title title-with-brand"><span class="brand-mark"></span>Your Cart</h1>
+      <div style="width:40px;"></div>
+    </div>
+
+    <div class="scroll-area">
+      <div class="cart-list" id="cartList"></div>
+
+      <div id="cartSubBlock" style="display:none;">
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">1</span> Delivery frequency</div>
+          <div class="freq-grid" id="freqGrid">
+            <button class="freq-card active" data-freq="7" onclick="selectFreq(this)">
+              <p class="fc-title">Every week</p><p class="fc-sub">Delivered every 7 days</p><span class="fc-save">Save 10%</span>
+            </button>
+            <button class="freq-card" data-freq="14" onclick="selectFreq(this)">
+              <p class="fc-title">Every 2 weeks</p><p class="fc-sub">Delivered every 14 days</p><span class="fc-save">Save 12%</span>
+            </button>
+            <button class="freq-card" data-freq="30" onclick="selectFreq(this)">
+              <p class="fc-title">Monthly</p><p class="fc-sub">Delivered every 30 days</p><span class="fc-save">Save 15%</span>
+            </button>
+            <button class="freq-card" data-freq="3" onclick="selectFreq(this)">
+              <p class="fc-title">3 times / week</p><p class="fc-sub">Mon · Wed · Fri</p><span class="fc-save">Save 8%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">2</span> First delivery day</div>
+          <div class="cal-wrap">
+            <div class="cal-head">
+              <div class="cal-nav"><button onclick="calNav(-1)" id="calPrevBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+              </button></div>
+              <div class="cal-month" id="calMonthLabel">June 2026</div>
+              <div class="cal-nav"><button onclick="calNav(1)" id="calNextBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+              </button></div>
+            </div>
+            <div class="cal-dow"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">3</span> Delivery time</div>
+          <div class="slot-grid" id="slotGrid">
+            <button class="slot-pill active" data-slot="morning" onclick="selectSlot(this)">8:00 – 10:00</button>
+            <button class="slot-pill" data-slot="midday" onclick="selectSlot(this)">12:00 – 14:00</button>
+            <button class="slot-pill" data-slot="afternoon" onclick="selectSlot(this)">16:00 – 18:00</button>
+            <button class="slot-pill" data-slot="evening" onclick="selectSlot(this)">18:00 – 20:00</button>
+          </div>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">4</span> Delivery address</div>
+          <button class="row-select" onclick="openAddressSheet()" id="addressRow">
+            <div class="rs-left">
+              <div class="rs-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 13-9 13s-9-7-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+              <div class="rs-text">
+                <p class="rs-title" id="addressTitle">Home — Akademiestr. 25</p>
+                <p class="rs-sub" id="addressSub">76133 Karlsruhe</p>
+              </div>
+            </div>
+            <svg class="rs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">5</span> Payment method</div>
+          <button class="row-select" onclick="openPaymentSheet()" id="paymentRow">
+            <div class="rs-left">
+              <div class="rs-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></div>
+              <div class="rs-text">
+                <p class="rs-title" id="paymentTitle">Visa •••• 4291</p>
+                <p class="rs-sub" id="paymentSub">Expires 09/28</p>
+              </div>
+            </div>
+            <svg class="rs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-step-label"><span class="num">6</span> Coupon</div>
+          <div class="coupon-row">
+            <input type="text" id="couponInput" placeholder="Enter code (try MOUTH10)">
+            <button class="coupon-apply" onclick="applyCoupon()">Apply</button>
+          </div>
+          <p class="error-msg coupon-err" id="couponMsg"></p>
+          <div class="coupon-chip" id="couponChip" style="display:none;">
+            <span id="couponChipText">MOUTH10 applied — 10% off</span>
+            <button onclick="removeCoupon()">Remove</button>
+          </div>
+        </div>
+
+        <div class="sub-summary" id="subSummary"></div>
+      </div>
+
+      <div class="empty-state" id="cartEmptyState" style="padding-top:60px; display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+        <div>Your cart is empty.<br>Add a coffee to start a subscription.</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-primary" onclick="confirmSubscription()" id="confirmSubBtn" disabled>Subscribe to this order</button>
+    </div>
+  </section>
+
+  <!-- ================= SUBSCRIBED SUCCESS ================= -->
+  <section class="screen" id="screen-subsuccess">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="success-wrap">
+      <span class="brand-mark lg" style="margin-bottom:14px;"></span>
+      <div class="success-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <h2>Subscription started!</h2>
+      <p id="subSuccessText">Your first delivery is scheduled.</p>
+      <button class="btn-primary" onclick="goTo('account'); setTimeout(openSubscriptionsSheet, 250)" style="max-width:260px; margin-bottom:10px;">View my subscriptions</button>
+      <button class="btn-ghost" onclick="resetAndGoHome()" style="max-width:260px;">Back to home</button>
+    </div>
+  </section>
+
+  <!-- ================= ACCOUNT (logged out: login form) ================= -->
+  <section class="screen" id="screen-account">
+    <div class="statusbar on-light"><span class="sb-time">9:41</span><span class="sb-icons"><svg class="sb-signal" viewBox="0 0 18 12" width="17" height="12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="5" y="5" width="3" height="7" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg class="sb-wifi" viewBox="0 0 16 12" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7.2a6 6 0 0 1 8 0"/><path d="M6.5 9.8a2.6 2.6 0 0 1 3 0"/></svg><svg class="sb-battery" viewBox="0 0 25 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="20" height="11" rx="2.8" stroke-opacity="0.4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="currentColor" stroke="none"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span></div>
+    <div class="topbar">
+      <button class="iconbtn" onclick="goTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 class="title title-with-brand"><span class="brand-mark"></span>Account</h1>
+      <div style="width:40px;"></div>
+    </div>
+    <div class="scroll-area">
+      <!-- logged-out view -->
+      <div id="loginView">
+        <div class="login-form">
+          <p class="lf-title">Welcome back</p>
+          <p class="lf-sub">Sign in to manage your orders and subscriptions.</p>
+          <div class="field-group">
+            <p class="field-label">Email</p>
+            <input type="email" class="text-input" id="loginEmail" placeholder="you@example.com" oninput="clearLoginError()">
+          </div>
+          <div class="field-group">
+            <p class="field-label">Password</p>
+            <input type="password" class="text-input" id="loginPassword" placeholder="••••••••" oninput="clearLoginError()">
+            <p class="error-msg" id="loginError">Incorrect email or password. Try dima@inthatmouth.com / coffee123.</p>
+          </div>
+          <button class="btn-primary" onclick="attemptLogin()" style="margin-top:6px;">Sign in</button>
+          <p style="text-align:center; font-size:11.5px; color:#9b9b9b; margin:16px 0 4px;">Demo credentials: dima@inthatmouth.com / coffee123</p>
+        </div>
+      </div>
+
+      <!-- logged-in view -->
+      <div id="profileView" style="display:none;">
+        <div class="account-hero">
+          <div class="account-avatar" id="profileInitial">D</div>
+          <h2 id="profileName">Dima</h2>
+          <p id="profileEmail">dima@inthatmouth.com</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="sv" id="statSubsCount">0</div><div class="sl">Active subs</div></div>
+          <div class="stat-box"><div class="sv" id="statNextDelivery">—</div><div class="sl">Next delivery</div></div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <div class="account-menu-row" onclick="openSubscriptionsSheet()">
+            <div class="amr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+            <div class="amr-text">My subscriptions</div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="account-menu-row" onclick="openAddressSheet()">
+            <div class="amr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 13-9 13s-9-7-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <div class="amr-text">Saved addresses</div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="account-menu-row" onclick="openPaymentSheet()">
+            <div class="amr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></div>
+            <div class="amr-text">Payment methods</div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="account-menu-row logout-row" onclick="logout()">
+            <div class="amr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></div>
+            <div class="amr-text">Log out</div>
+          </div>
+        </div>
+        <div style="height:24px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+    <span id="toastText">Added to cart</span>
+  </div>
+
+  </div>
+</div>
+
+<script>
+/* ============== DATA ============== */
+const FEATURES = {
+  eco: { icon: "🌱", title: "Bio Plant-Based", desc: "Our ingredients are purely plant-based and organically sourced for a natural, guilt-free experience." },
+  recycle: { icon: "♻️", title: "Recycled Materials", desc: "This drink is served in eco-friendly packaging made from 100% recycled materials." },
+  hot: { icon: "☕", title: "Served Hot", desc: "Freshly brewed and served piping hot to bring out the deepest, richest aromas." },
+  cold: { icon: "🧊", title: "Served Chilled", desc: "Prepared with crystal-clear ice for a deeply refreshing, cooling sensation." },
+  caffeine: { icon: "⚡", title: "High Caffeine", desc: "Packs a powerful punch of caffeine to keep you energized and focused all day." },
+  decaf: { icon: "🍃", title: "Caffeine-Free", desc: "A gentle, zero-caffeine brew perfect for relaxing at any time of day." },
+  lowcal: { icon: "🍏", title: "Low Calorie", desc: "A light, low-calorie option that doesn't compromise on flavor." }
+};
+
+const PRODUCTS = [
+  {id:1, name:"Caffe Mocha", sub:"Deep Foam", cat:"Coffee", price:4.49, rating:4.8, reviews:230, features:['hot', 'caffeine', 'recycle'],
+   desc:"A rich espresso shot blended with steamed milk and real cocoa, topped with a deep layer of velvety foam."},
+  {id:2, name:"Flat White", sub:"Espresso", cat:"Coffee", price:3.49, rating:4.8, reviews:188, features:['hot', 'caffeine', 'eco'],
+   desc:"Double espresso with steamed milk poured to a thin, silky layer of micro-foam. Strong and smooth."},
+  {id:3, name:"Iced Latte", sub:"Cold Brew", cat:"Coffee", price:3.99, rating:4.6, reviews:142, features:['cold', 'caffeine', 'eco'],
+   desc:"Slow cold-brewed espresso over ice with chilled milk. Smooth, low acidity, refreshing any time of day."},
+  {id:4, name:"Americano", sub:"Classic", cat:"Coffee", price:2.99, rating:4.5, reviews:96, features:['hot', 'caffeine', 'recycle'],
+   desc:"Espresso diluted with hot water for a lighter, more diluted coffee with the same great flavor."},
+  {id:5, name:"Caramel Machiato", sub:"Vanilla Syrup", cat:"Coffee", price:4.79, rating:4.9, reviews:301, features:['hot', 'caffeine', 'recycle'],
+   desc:"Espresso marked with vanilla-scented milk and finished with a buttery caramel drizzle on top."},
+  {id:6, name:"Matcha Latte", sub:"Ceremonial Grade", cat:"Matcha", price:4.29, rating:4.7, reviews:118, features:['hot', 'caffeine', 'eco', 'recycle'],
+   desc:"Stone-ground Japanese ceremonial matcha whisked with steamed oat milk. Earthy, smooth, lightly sweet."},
+  {id:7, name:"Iced Matcha", sub:"Coconut Milk", cat:"Matcha", price:4.59, rating:4.8, reviews:97, features:['cold', 'caffeine', 'eco', 'recycle'],
+   desc:"Ceremonial matcha shaken over ice with creamy coconut milk for a tropical, vegetal sweetness."},
+  {id:8, name:"Matcha Espresso Fusion", sub:"Double Shot", cat:"Matcha", price:5.19, rating:4.6, reviews:64, features:['hot', 'caffeine', 'eco'],
+   desc:"A bold collision of ceremonial matcha and double espresso. For people who refuse to choose."},
+  {id:9, name:"Chai Tea Latte", sub:"Cinnamon & Clove", cat:"Tea", price:3.79, rating:4.5, reviews:88, features:['hot', 'caffeine', 'eco', 'recycle'],
+   desc:"Black tea steeped with warming spices, blended with steamed milk for a cozy, aromatic cup."},
+  {id:10, name:"Jasmine Green Tea", sub:"Loose Leaf", cat:"Tea", price:2.79, rating:4.4, reviews:51, features:['hot', 'caffeine', 'eco', 'lowcal'],
+   desc:"Delicate green tea scented naturally with jasmine blossoms. Light, floral, and calming."},
+  {id:11, name:"Berry Hibiscus Cooler", sub:"Iced", cat:"Refreshers", price:3.59, rating:4.7, reviews:73, features:['cold', 'decaf', 'lowcal'],
+   desc:"A caffeine-free blend of hibiscus and real berry pieces shaken with ice. Tart, sweet, vivid red."},
+  {id:12, name:"Citrus Mint Refresher", sub:"Iced", cat:"Refreshers", price:3.59, rating:4.6, reviews:59, features:['cold', 'decaf', 'eco'],
+   desc:"Sparkling citrus juice with fresh mint leaves over ice. Light, zero caffeine, fully refreshing."}
+];
+const CATEGORIES = ["All", "Coffee", "Matcha", "Tea", "Refreshers"];
+const SIZE_DELTA = { S:-0.5, M:0, L:0.7 };
+const FREQ_LABELS = {
+  7:  { label:"Every week",    save:0.10 },
+  14: { label:"Every 2 weeks", save:0.12 },
+  30: { label:"Monthly",       save:0.15 },
+  3:  { label:"3x / week",     save:0.08 }
+};
+const SLOT_LABELS = {
+  morning:"8:00 – 10:00", midday:"12:00 – 14:00", afternoon:"16:00 – 18:00", evening:"18:00 – 20:00"
+};
+const CITIES = [
+  { id:'karlsruhe', name:'Karlsruhe', country:'Germany' },
+  { id:'stuttgart', name:'Stuttgart', country:'Germany' },
+  { id:'mannheim', name:'Mannheim', country:'Germany' },
+  { id:'pforzheim', name:'Pforzheim', country:'Germany' },
+  { id:'heidelberg', name:'Heidelberg', country:'Germany' }
+];
+const DEMO_USER = { email:'dima@inthatmouth.com', password:'coffee123', name:'Dima' };
+
+/* ============== STATE ============== */
+let state = {
+  search: "",
+  activeCat: "All",
+  sort: "popular",
+  filters: { cats: [], sizes: [], features: [], maxPrice: 6 },
+  favorites: new Set(),
+  cart: [],
+  currentProduct: null,
+  currentSize: "M",
+  currentQty: 1,
+  freqDays: 7,
+  calViewYear: null,
+  calViewMonth: null,
+  selectedDate: null,
+  deliverySlot: 'morning',
+  locationId: 'karlsruhe',
+  addresses: [
+    { id:'addr1', label:'Home', line:'Akademiestr. 25', city:'76133 Karlsruhe' },
+    { id:'addr2', label:'Work', line:'Kaiserstr. 12', city:'76131 Karlsruhe' }
+  ],
+  selectedAddressId: 'addr1',
+  paymentMethods: [
+    { id:'pay1', brand:'Visa', last4:'4291', expiry:'09/28' },
+    { id:'pay2', brand:'Mastercard', last4:'7740', expiry:'03/27' }
+  ],
+  selectedPaymentId: 'pay1',
+  couponCode: null,
+  couponDiscount: 0
+};
+let subscriptions = [];
+let auth = { isLoggedIn:true, email:DEMO_USER.email, name:DEMO_USER.name };
+
+function unitPrice(p, size){ return Math.max(0.5, p.price + (SIZE_DELTA[size]||0)); }
+
+/* ============== BRANDED PRODUCT ART ============== */
+/* Generates an on-brand cup illustration (same family as the welcome screen art) for every drink,
+   instead of relying on external photos. Always renders, never needs the network. */
+const LOGO_PATHS = `
+  <path fill="#4d6c40" d="M733.27,359.95c-18.35,3.73-37.69,1.94-53.88-5l-4.72-2.02,8.42-6.18c4.62-3.4,19.44-13.81,32.91-23.12,28.86-19.95,44.81-31.86,43.33-32.35-1.68-.56-11.52,3.44-23.65,9.6-13.69,6.96-32.34,19.14-52,33.95-8.15,6.14-15.07,11.17-15.39,11.17-1.34,0,.66-24,2.62-31.41,2.91-11,10.7-26.71,17.58-35.45,14.15-17.96,39.19-31.81,66.55-36.79,11.66-2.13,39.17-2.4,49.62-.5,11.05,2.01,11.15,2.22,9,19.24-2.18,17.37-6.17,31.15-13.16,45.54-14.69,30.22-35.72,46.89-67.23,53.32h0ZM615.53,352.25c.38,2.61.53,4.74.33,4.74-1.31-.04-14.27-7.97-18.84-11.52-7-5.45-19.63-18.46-24.24-24.97-9.52-13.43-16.74-32.76-18.87-50.5-3.2-26.61,5.59-63.36,20.27-84.75,4.08-5.94,6.38-5.7,17.96,1.86,17.71,11.57,36.98,33.73,46.26,53.17,16.69,34.99,13.37,75.21-8.83,106.96-5.16,7.38-6.39,8.54-6.97,6.57-.21-.72-1.81-10.46-3.56-21.65-3.7-23.67-8.53-44.19-13.64-57.93-8.08-21.78-7.31-13.5,4.41,47.27,2.76,14.3,5.33,28.14,5.72,30.75ZM754.03,473.95c-26.06,3.23-51.01-2.09-73.42-15.68-8.17-4.95-22.63-19.03-28.27-27.52-5.27-7.92-12.62-23.87-11.51-24.98.87-.87,20.96,2.3,32.67,5.15,11.41,2.79,29.91,9.06,47.51,16.12,8.36,3.35,15.41,5.88,15.66,5.62.71-.7-11.31-9.02-20.24-14.01-17.57-9.82-33.95-14.4-65.18-18.25-2.34-.29-4.25-.86-4.25-1.28,0-1.06,22.46-11.66,28.5-13.45,14.28-4.23,32.25-5.72,45.82-3.78,30.35,4.32,56.27,24.85,71.19,56.38,2.41,5.07,4.94,11.36,5.63,13.95,1.19,4.46,1.13,4.87-1.07,7.21-4.91,5.22-26.31,12.44-43.04,14.52h0Z"/>
+  <path fill="#313131" d="M643.4,769.71l-8.9,2.79-137,.19c-129.27.18-137.49.09-145.6-1.63-19.99-4.25-37.74-14.05-53.51-29.56-15.05-14.81-24.61-31.04-30.21-51.29l-2.68-9.71v-124.8c-.03-75.5-.03-86.88,3.91-96.67,1.04-2.58,2.35-5.04,4.01-8.53,3.94-8.3,8.33-14.67,21.51-31.24,2.74-3.44,5.44-7.94,6.02-10,.58-2.1,1.04-13.76,1.04-26.39v-22.64l-9.77-.39c-8.42-.34-10.43-.77-14.41-3.11-10.53-6.17-12.67-19.12-4.67-28.23.71-.81,1.23-1.52,1.85-2.14,4.34-4.37,13.09-4.37,121.53-4.36h18.51c90.87,0,129.6.32,131.82,1.1,2.1.73,5.94,4.47,11.52,11.25,4.6,5.58,9.33,11.01,10.5,12.05,4.05,3.62,2.2,8.76-4.2,11.66-4.01,1.82-8.43,1.9-115.42,1.92l-111.25.02v25.95c0,15.08-.46,28.17-1.11,31.25-1.81,8.69-6.46,17.14-16.01,29.05-9.56,11.93-14.33,20.08-16.52,28.25-1.07,4.01-1.34,24-1.35,101.09-.01,92.57.06,96.38,1.98,104,5.53,22.06,21.47,40.94,42.64,50.54,1.83.83,3.3,1.55,4.8,2.16,9.25,3.78,20.05,3.75,127.63,3.5,5.47,0,11.2-.03,17.19-.04,120.74-.27,130.61-.42,135.2-2.04,20.27-7.12,36.56-20.91,45.13-38.21,7.17-14.46,6.77-9.02,7.38-101.5l.54-83.5,2.5-4.47c3.74-6.68,8.71-9.18,17.5-8.81,8.41.35,12.74,2.91,15.59,9.18,1.77,3.89,1.87,8.29,1.85,87.6-.01,88.81-.1,90.78-4.92,105-11.47,33.88-38.34,59.34-74.62,70.71h0ZM527,701.55c-10.25,1.81-35.77,2.64-45.65,1.5-60.13-6.95-106.23-45.02-126.7-104.61-5.59-16.3-7.87-28.97-7.97-44.44-.08-12.24.17-14.23,2.64-21.33,7.44-21.42,23.17-33.67,43.18-33.64,7.02.01,17.79,3.49,23.3,7.52,2.04,1.49,10.22,9.28,18.2,17.33,8.85,8.92,16.74,15.94,20.26,18,26.56,15.57,65.18,14.72,92.83-2.04,5.97-3.62,11.6-8.35,19.41-16.31,15.81-16.11,22.26-20.31,34.64-22.56,21.58-3.91,40.13,9.66,46.51,34.03,2.44,9.33,2.2,28.49-.52,41.5-7.5,35.78-27.71,72-51.69,92.64-19.15,16.48-43.56,28.04-68.44,32.41ZM479,686.38c1.38.25,11.27.33,22,.19,18.08-.24,20.34-.48,31-3.31,23.01-6.08,41.14-16.17,56.34-31.35l8.85-8.83-3.85-7.22c-5.81-10.93-15.9-20.57-27.54-26.31-13.91-6.87-28.23-9.12-41.7-6.57-6.5,1.23-19,6.2-23.78,9.45l-3.64,2.48-2.74-1.95c-5.06-3.6-15.31-7.9-22.81-9.57-26.83-5.97-59.06,8.41-71.1,31.73l-3.41,6.61,4.75,5.56c8.18,9.59,25.65,22.22,38.63,27.94,11.65,5.14,22.19,8.15,39,11.15h0Z"/>
+  <path fill="#c67c4e" d="M479,686.38c-16.81-3-27.35-6.01-39-11.15-12.98-5.72-30.45-18.35-38.63-27.94l-4.75-5.56,3.41-6.61c12.04-23.32,44.27-37.7,71.1-31.73,7.5,1.67,17.75,5.97,22.81,9.57l2.74,1.95,3.64-2.48c4.78-3.25,17.28-8.22,23.78-9.45,13.47-2.55,27.79-.3,41.7,6.57,11.64,5.74,21.73,15.38,27.54,26.31l3.85,7.22-8.85,8.83c-15.2,15.18-33.33,25.27-56.34,31.35-10.66,2.83-12.92,3.07-31,3.31-10.73.14-20.62.06-22-.19Z"/>
+`;
+/* Per-category drink-color palette: visible liquid/foam tone + sleeve accent */
+const DRINK_PALETTE = {
+  Coffee:     { liquid:"#8a5a3a", foam:"#dcc4a6", sleeve:"#c8825a", sleeveDark:"#b16f49", iceLiquid:"#5c3b26" },
+  Matcha:     { liquid:"#7a9b5e", foam:"#c9dba8", sleeve:"#8fa86f", sleeveDark:"#7a9457", iceLiquid:"#6f8f52" },
+  Tea:        { liquid:"#b9772f", foam:"#e8c896", sleeve:"#c9a05a", sleeveDark:"#b3893f", iceLiquid:"#a8651f" },
+  Refreshers: { liquid:"#d65b6e", foam:"#f7c6cf", sleeve:"#e7a6ae", sleeveDark:"#d98c96", iceLiquid:"#e0455e" }
+};
+function isIcedDrink(p){
+  return /ice/i.test(p.sub) || /ice/i.test(p.name) || /cold/i.test(p.sub) || /cooler|refresher/i.test(p.name);
+}
+function buildCupSVG(product){
+  const pal = DRINK_PALETTE[product.cat] || DRINK_PALETTE.Coffee;
+  const iced = isIcedDrink(product);
+  const logoScale = 0.082;
+
+  if(iced){
+    /* Clear plastic cold cup: visible colored liquid, ice cubes, dome lid with straw */
+    return `
+    <svg viewBox="0 0 280 360" xmlns="http://www.w3.org/2000/svg">
+      <rect width="280" height="360" fill="#F9F2ED"/>
+      <ellipse cx="140" cy="338" rx="68" ry="9" fill="#000000" opacity="0.07"/>
+      <!-- straw -->
+      <rect x="155" y="20" width="11" height="100" rx="5" fill="${pal.sleeveDark}"/>
+      <rect x="155" y="20" width="11" height="100" rx="5" fill="#ffffff" opacity="0.25"/>
+      <!-- dome lid -->
+      <path d="M82 95 Q82 70 140 70 Q198 70 198 95 L198 108 L82 108 Z" fill="#ffffff" stroke="#e3dcd4" stroke-width="1.5"/>
+      <ellipse cx="140" cy="108" rx="60" ry="9" fill="#f1ece6"/>
+      <!-- cup (clear) -->
+      <path d="M84 110 L94 320 Q96 332 110 332 L170 332 Q184 332 186 320 L196 110 Z" fill="#fbfbfb" fill-opacity="0.5" stroke="#d8d0c6" stroke-width="1.5"/>
+      <!-- liquid fill -->
+      <path d="M89 165 L94 318 Q96 330 110 330 L170 330 Q184 330 186 318 L191 165 Z" fill="${pal.liquid}" opacity="0.88"/>
+      <!-- ice cubes -->
+      <rect x="104" y="178" width="22" height="22" rx="4" fill="#ffffff" opacity="0.55" transform="rotate(-8 115 189)"/>
+      <rect x="150" y="195" width="24" height="24" rx="4" fill="#ffffff" opacity="0.5" transform="rotate(10 162 207)"/>
+      <rect x="120" y="225" width="20" height="20" rx="4" fill="#ffffff" opacity="0.45" transform="rotate(-4 130 235)"/>
+      <!-- logo on cup front -->
+      <g transform="translate(140, 250) scale(${logoScale}) translate(-512,-512)">${LOGO_PATHS}</g>
+      <path d="M96 118 L92 305" stroke="#ffffff" stroke-width="3" opacity="0.4" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  /* Hot cup: kraft sleeve, lid, logo on the sleeve */
+  return `
+  <svg viewBox="0 0 280 360" xmlns="http://www.w3.org/2000/svg">
+    <rect width="280" height="360" fill="#F9F2ED"/>
+    <ellipse cx="140" cy="345" rx="70" ry="9" fill="#000000" opacity="0.07"/>
+    <path d="M73 58 Q73 35 140 35 Q207 35 207 58 L213 80 Q213 88 203 88 L77 88 Q67 88 67 80 Z" fill="#313131"/>
+    <ellipse cx="140" cy="58" rx="67" ry="12" fill="#3a3a3a"/>
+    <rect x="118" y="29" width="44" height="10" rx="5" fill="#1a1a1a"/>
+    <circle cx="180" cy="65" r="4.5" fill="#1a1a1a"/>
+    <path d="M76 92 L87 332 Q89 348 107 348 L173 348 Q191 348 193 332 L204 92 Z" fill="#fdfdfd" stroke="#ece4dd" stroke-width="1.5"/>
+    <path d="M83 152 L94 278 Q95 289 106 289 L174 289 Q185 289 186 278 L197 152 Z" fill="${pal.sleeve}"/>
+    <path d="M83 152 L197 152 L195 170 L85 170 Z" fill="${pal.sleeveDark}"/>
+    <path d="M94 278 L186 278 L185 270 L95 270 Z" fill="${pal.sleeveDark}" opacity="0.45"/>
+    <g transform="translate(140, 220) scale(${logoScale}) translate(-512,-512)">${LOGO_PATHS}</g>
+    <path d="M90 98 L85 278" stroke="#ffffff" stroke-width="3" opacity="0.3" stroke-linecap="round"/>
+  </svg>`;
+}
+function cupImageDataUri(product){
+  return "data:image/svg+xml;utf8," + encodeURIComponent(buildCupSVG(product));
+}
+
+/* Fallback shown if a product photo fails to load — keeps the brand visible instead of a broken image icon */
+const IMG_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="#F9F2ED"/>
+  <g transform="translate(58,40) scale(0.84)">
+    <path fill="#4d6c40" d="M76.4,40.9c-2.4.4-4.9.2-7-.6l-.6-.3,1.1-.8c.6-.4,2.5-1.8,4.3-3,3.8-2.6,5.8-4.2,5.7-4.2-.2,0-1.5.4-3.1,1.2-1.8.9-4.2,2.5-6.8,4.4-1.1.8-2,1.5-2,1.5-.2,0,.1-3.1.3-4.1.4-1.4,1.4-3.5,2.3-4.6,1.8-2.3,5.1-4.1,8.7-4.8,1.5-.3,5.1-.3,6.5-.1,1.4.3,1.5.3,1.2,2.5-.3,2.3-.8,4.1-1.7,5.9-1.9,4-4.6,6.1-8.8,6.9h0Z"/>
+    <path fill="#313131" d="M52,75.1l-1.2.4-17.9,0c-16.9,0-18-0.0-19-.2-2.6-.6-4.9-1.8-7-3.9-2-1.9-3.2-4-3.9-6.7l-.3-1.3v-16.3c0-9.9,0-11.3.5-12.6.1-.3.3-.7.5-1.1.5-1.1,1.1-1.9,2.8-4.1.4-.4.7-1,.8-1.3.1-.3.1-1.8.1-3.4v-3l-1.3,0c-1.1,0-1.4-.1-1.9-.4-1.4-.8-1.7-2.5-.6-3.7.1-.1.2-.2.2-.3.6-.6,1.7-.6,15.9-.6h2.4c11.9,0,17,0,17.2.1.3.1.8.6,1.5,1.5.6.7,1.2,1.4,1.4,1.6.5.5.3,1.1-.5,1.5-.5.2-1.1.2-15.1.3l-14.5,0v3.4c0,2,0,3.7-.1,4.1-.2,1.1-.8,2.2-2.1,3.8-1.2,1.6-1.9,2.6-2.2,3.7-.1.5-.2,3.1-.2,13.2,0,12.1,0,12.6.3,13.6.7,2.9,2.8,5.4,5.6,6.6.2.1.4.2.6.3,1.2.5,2.6.5,16.7.5h2.2c15.8,0,17.1-.1,17.7-.3,2.7-.9,4.8-2.7,5.9-5,.9-1.9.9-1.2,1-13.3l.1-10.9.3-.6c.5-.9,1.1-1.2,2.3-1.1,1.1,0,1.7.4,2,1.2.2.5.2,1.1.2,11.5,0,11.6,0,11.9-.6,13.7-1.5,4.4-5,7.8-9.8,9.3h0Z"/>
+    <path fill="#c67c4e" d="M36.7,69.3c2.5-.4,4.8-2,5.5-3.6l.5-1-1.2-1c-1.4-1.3-3-2-4.4-2-2.6,0-5,2.4-5.5,5l-.1.9,1.5,1.2c1.3,1,2.9,1,3.6,0Z"/>
+  </g>
+</svg>`);
+function onImgError(imgEl){
+  imgEl.onerror = null;
+  imgEl.src = IMG_FALLBACK_SVG;
+}
+function todayMidnight(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function fmtDate(d){ return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); }
+function dateKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============== NAVIGATION ============== */
+const DARK_BOTTOM_SCREENS = new Set(['home']);
+function goTo(screenId){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screenId).classList.add('active');
+  if(screenId==='home'){ renderGrid(); }
+  if(screenId==='favorites'){ renderFavoritesGrid(); }
+  if(screenId==='cart'){ renderCart(); }
+  if(screenId==='account'){ renderAccount(); }
+
+  const indicator = document.getElementById('homeIndicator');
+  if(indicator) indicator.classList.toggle('light', DARK_BOTTOM_SCREENS.has(screenId));
+
+  const scrollEl = document.querySelector('#screen-'+screenId+' .scroll-area');
+  if(scrollEl) scrollEl.scrollTop = 0;
+}
+function setNav(which){
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('active'));
+  const btn = document.querySelector('.navbtn[data-nav="'+which+'"]');
+  if(btn) btn.classList.add('active');
+  if(which==='home'){ renderGrid(false); }
+}
+function closeSheet(id){ document.getElementById(id).classList.remove('show'); }
+
+/* ============== SUBSCRIPTIONS ============== */
+function openSubscriptionsSheet(){
+  document.getElementById('subscriptionsOverlay').classList.add('show');
+}
+
+/* ============== FEATURES ============== */
+function openFeatureSheet(featId){
+  const feat = FEATURES[featId];
+  if(!feat) return;
+  document.getElementById('featureIcon').textContent = feat.icon;
+  document.getElementById('featureTitle').textContent = feat.title;
+  document.getElementById('featureDesc').textContent = feat.desc;
+  document.getElementById('featureOverlay').classList.add('show');
+}
+
+/* ============== LOCATION ============== */
+function openLocationSheet(){
+  const list = document.getElementById('locationList');
+  list.innerHTML = CITIES.map(c=>`
+    <div class="pick-list-row ${state.locationId===c.id?'selected':''}" onclick="selectLocation('${c.id}')">
+      <div class="plr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 13-9 13s-9-7-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      <div class="plr-info"><p class="plr-title">${c.name}</p><p class="plr-sub">${c.country}</p></div>
+      <div class="plr-radio"></div>
+    </div>
+  `).join('');
+  document.getElementById('locationOverlay').classList.add('show');
+}
+function selectLocation(id){
+  state.locationId = id;
+  const city = CITIES.find(c=>c.id===id);
+  document.getElementById('locLabel').textContent = city.name + ', ' + city.country;
+  document.getElementById('manualLocationInput').value = '';
+  closeSheet('locationOverlay');
+  showToast('Location set to ' + city.name);
+}
+function setManualLocation(){
+  const val = document.getElementById('manualLocationInput').value.trim();
+  if(val.length===0) return;
+  state.locationId = null;
+  document.getElementById('locLabel').textContent = val;
+  document.getElementById('manualLocationInput').value = '';
+  closeSheet('locationOverlay');
+  showToast('Location set to ' + val);
+}
+
+/* ============== CATEGORY CHIPS ============== */
+function renderCategoryChips(){
+  const row = document.getElementById('catRow');
+  row.innerHTML = CATEGORIES.map(c=>
+    `<button class="chip ${c===state.activeCat?'active':''}" onclick="selectCat('${c}')">${c==='All'?'All Coffee':c}</button>`
+  ).join('');
+}
+function selectCat(c){ state.activeCat = c; renderCategoryChips(); renderGrid(); }
+
+/* ============== SEARCH + FILTER + SORT ============== */
+function getFilteredProducts(favOnly){
+  let list = PRODUCTS.slice();
+  if(favOnly) list = list.filter(p=>state.favorites.has(p.id));
+  if(state.activeCat !== "All") list = list.filter(p=>p.cat===state.activeCat);
+
+  const q = state.search.trim().toLowerCase();
+  if(q.length>0){
+    list = list.filter(p=>p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+  }
+  const f = state.filters;
+  if(f.cats.length>0) list = list.filter(p=>f.cats.includes(p.cat));
+  if(f.features && f.features.length>0) {
+    list = list.filter(p => f.features.every(feat => (p.features || []).includes(feat)));
+  }
+  list = list.filter(p=>p.price<=f.maxPrice);
+
+  if(state.sort==='priceLow') list.sort((a,b)=>a.price-b.price);
+  else if(state.sort==='priceHigh') list.sort((a,b)=>b.price-a.price);
+  else list.sort((a,b)=>b.rating-a.rating || b.reviews-a.reviews);
+
+  return list;
+}
+function renderGrid(favOnly){
+  state.search = document.getElementById('searchInput').value;
+  const list = getFilteredProducts(favOnly);
+  const grid = document.getElementById('productGrid');
+  document.getElementById('resultCount').textContent = list.length + (list.length===1?" drink":" drinks");
+
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <div>No drinks match${state.search? ' "'+escapeHtml(state.search)+'"':''}.<br>Try a different search or clear filters.</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(p=>productCardHtml(p)).join('');
+}
+function productCardHtml(p){
+  const isFav = state.favorites.has(p.id);
+  return `
+    <div class="card" onclick="openDetail(${p.id})">
+      <button class="fav-toggle-btn ${isFav?'active':''}" onclick="event.stopPropagation(); toggleFavById(${p.id})">
+        <svg viewBox="0 0 24 24" fill="${isFav?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      </button>
+      <img class="card-img" src="${p.img}" alt="${p.name}" onerror="onImgError(this)">
+      <div class="card-rating">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+        ${p.rating}
+      </div>
+      <p class="card-name">${p.name}</p>
+      <p class="card-sub">${p.sub}</p>
+      <div class="card-foot">
+        <span class="card-price">€${p.price.toFixed(2)}</span>
+        <button class="add-btn" onclick="event.stopPropagation(); quickAdd(${p.id})">+</button>
+      </div>
+    </div>
+  `;
+}
+function toggleSort(){
+  state.sort = state.sort==='popular' ? 'priceLow' : state.sort==='priceLow' ? 'priceHigh' : 'popular';
+  document.getElementById('sortPill').textContent = 'Sort: ' + (state.sort==='popular'?'Popular':state.sort==='priceLow'?'Price ↑':'Price ↓');
+  renderGrid();
+}
+function quickAdd(productId){ addProductToCart(productId, 'M', 1); showToast('Added to cart'); }
+
+/* ============== FAVORITES ============== */
+function toggleFavById(id){
+  if(state.favorites.has(id)){ state.favorites.delete(id); showToast('Removed from favorites'); }
+  else { state.favorites.add(id); showToast('Saved to favorites'); }
+  renderGrid();
+  if(document.getElementById('screen-favorites').classList.contains('active')) renderFavoritesGrid();
+}
+function renderFavoritesGrid(){
+  const grid = document.getElementById('favoritesGrid');
+  const list = PRODUCTS.filter(p=>state.favorites.has(p.id));
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      <div>No favorites yet.<br>Tap the heart on any drink to save it here.</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(p=>productCardHtml(p)).join('');
+}
+
+/* ============== FILTER SHEET ============== */
+function openFilters(){
+  const wrap = document.getElementById('filterCatOptions');
+  wrap.innerHTML = CATEGORIES.filter(c=>c!=='All').map(c=>
+    `<button class="opt-chip ${state.filters.cats.includes(c)?'active':''}" data-cat="${c}" onclick="toggleFilterChip(this,'cats')">${c}</button>`
+  ).join('');
+  document.querySelectorAll('#filterSizeOptions .opt-chip').forEach(b=>b.classList.toggle('active', state.filters.sizes.includes(b.dataset.size)));
+  document.querySelectorAll('#filterTempOptions .opt-chip').forEach(b=>b.classList.toggle('active', (state.filters.features||[]).includes(b.dataset.feat)));
+  document.querySelectorAll('#filterCaffOptions .opt-chip').forEach(b=>b.classList.toggle('active', (state.filters.features||[]).includes(b.dataset.feat)));
+  document.getElementById('priceRange').value = state.filters.maxPrice;
+  document.getElementById('priceVal').textContent = '€'+Number(state.filters.maxPrice).toFixed(2);
+  document.getElementById('filterOverlay').classList.add('show');
+}
+function toggleFilterChip(btn, group){
+  const key = group==='cats' ? 'cat' : group==='size' ? 'size' : group==='features' ? 'feat' : 'rating';
+  const stateKey = group==='size' ? 'sizes' : group;
+  const val = btn.dataset[key];
+  const arr = state.filters[stateKey];
+
+  if (group === 'features') {
+    if (val === 'cold' || val === 'hot') {
+      const opp = val === 'cold' ? 'hot' : 'cold';
+      const oppBtn = btn.parentElement.querySelector(`[data-feat="${opp}"]`);
+      if (oppBtn && oppBtn.classList.contains('active')) {
+        oppBtn.classList.remove('active');
+        const oIdx = arr.indexOf(opp);
+        if(oIdx>-1) arr.splice(oIdx, 1);
+      }
+    }
+    if (val === 'caffeine' || val === 'decaf') {
+      const opp = val === 'caffeine' ? 'decaf' : 'caffeine';
+      const oppBtn = btn.parentElement.querySelector(`[data-feat="${opp}"]`);
+      if (oppBtn && oppBtn.classList.contains('active')) {
+        oppBtn.classList.remove('active');
+        const oIdx = arr.indexOf(opp);
+        if(oIdx>-1) arr.splice(oIdx, 1);
+      }
+    }
+  }
+
+  btn.classList.toggle('active');
+  const idx = arr.indexOf(val);
+  if(idx>-1) arr.splice(idx,1); else arr.push(val);
+}
+function onPriceChange(){
+  const v = document.getElementById('priceRange').value;
+  document.getElementById('priceVal').textContent = '€'+Number(v).toFixed(2);
+}
+function clearFilters(){ state.filters = { cats:[], sizes:[], features:[], maxPrice:6 }; openFilters(); updateFilterDot(); }
+function applyFilters(){
+  state.filters.maxPrice = Number(document.getElementById('priceRange').value);
+  closeSheet('filterOverlay'); updateFilterDot(); renderGrid();
+}
+function updateFilterDot(){
+  const f = state.filters;
+  const active = f.cats.length || f.sizes.length || (f.features && f.features.length) || f.maxPrice < 6;
+  document.getElementById('filterDot').style.display = active ? 'block' : 'none';
+}
+
+/* ============== DETAIL ============== */
+function openDetail(id){
+  const p = PRODUCTS.find(x=>x.id===id);
+  state.currentProduct = p; state.currentSize = 'M'; state.currentQty = 1;
+
+  document.getElementById('detailImg').src = p.img;
+  document.getElementById('detailName').textContent = p.name;
+  document.getElementById('detailSub').textContent = p.sub + ' · ' + p.cat;
+  document.getElementById('detailRating').textContent = p.rating;
+  document.getElementById('detailReviews').textContent = '('+p.reviews+' reviews)';
+  document.getElementById('detailDesc').textContent = p.desc;
+
+  if (p.features) {
+    document.getElementById('detailIcons').innerHTML = p.features.map(f => {
+      const feat = FEATURES[f];
+      return `<div class="icon-pill" onclick="openFeatureSheet('${f}')" style="cursor:pointer" title="${feat.title}">${feat.icon}</div>`;
+    }).join('');
+  } else {
+    document.getElementById('detailIcons').innerHTML = '';
+  }
+
+  document.querySelectorAll('#sizeRow .size-pill').forEach(b=>b.classList.toggle('active', b.dataset.size==='M'));
+  document.getElementById('qtyNum').textContent = '1';
+
+  const favBtn = document.getElementById('favBtn');
+  favBtn.style.color = state.favorites.has(p.id) ? '#c44' : '';
+
+  updateDetailPrice();
+  goTo('detail');
+}
+function selectSize(el){
+  document.querySelectorAll('#sizeRow .size-pill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  state.currentSize = el.dataset.size;
+  updateDetailPrice();
+}
+function changeQty(delta){
+  state.currentQty = Math.max(1, Math.min(20, state.currentQty + delta));
+  document.getElementById('qtyNum').textContent = state.currentQty;
+  updateDetailPrice();
+}
+function updateDetailPrice(){
+  const p = state.currentProduct;
+  const unit = unitPrice(p, state.currentSize);
+  document.getElementById('detailPrice').textContent = '€'+unit.toFixed(2);
+  document.getElementById('detailTotalPrice').textContent = '€'+(unit*state.currentQty).toFixed(2);
+}
+function toggleFav(){
+  const p = state.currentProduct;
+  const favBtn = document.getElementById('favBtn');
+  if(state.favorites.has(p.id)){ state.favorites.delete(p.id); favBtn.style.color=''; showToast('Removed from favorites'); }
+  else { state.favorites.add(p.id); favBtn.style.color='#c44'; showToast('Saved to favorites'); }
+}
+function addToCart(){
+  addProductToCart(state.currentProduct.id, state.currentSize, state.currentQty);
+  showToast('Added to cart');
+  setTimeout(()=>goTo('home'), 350);
+}
+
+/* ============== CART (drives subscription + checkout builder) ============== */
+function addProductToCart(productId, size, qty){
+  const existing = state.cart.find(c=>c.productId===productId && c.size===size);
+  if(existing) existing.qty += qty;
+  else state.cart.push({productId, size, qty});
+  updateCartBadge();
+}
+function updateCartBadge(){
+  const count = state.cart.reduce((s,c)=>s+c.qty,0);
+  const badge = document.getElementById('cartBadge');
+  if(count>0){ badge.style.display='flex'; badge.textContent = count>99?'99+':count; }
+  else badge.style.display='none';
+}
+function cartSubtotal(){
+  return state.cart.reduce((s,c)=>{
+    const p = PRODUCTS.find(x=>x.id===c.productId);
+    return s + unitPrice(p,c.size)*c.qty;
+  },0);
+}
+function renderCart(){
+  const list = document.getElementById('cartList');
+  const subBlock = document.getElementById('cartSubBlock');
+  const emptyState = document.getElementById('cartEmptyState');
+  const confirmBtn = document.getElementById('confirmSubBtn');
+
+  if(state.cart.length===0){
+    list.innerHTML = '';
+    subBlock.style.display = 'none';
+    emptyState.style.display = 'block';
+    confirmBtn.disabled = true;
+    return;
+  }
+  emptyState.style.display = 'none';
+  subBlock.style.display = 'block';
+
+  list.innerHTML = state.cart.map((c,idx)=>{
+    const p = PRODUCTS.find(x=>x.id===c.productId);
+    const unit = unitPrice(p, c.size);
+    return `
+    <div class="cart-item">
+      <img src="${p.img}" alt="${p.name}" onerror="onImgError(this)">
+      <div class="ci-info">
+        <p class="ci-name">${p.name}</p>
+        <p class="ci-sub">Size ${c.size}</p>
+        <div class="ci-price">€${(unit*c.qty).toFixed(2)}</div>
+      </div>
+      <div class="ci-qty">
+        <button onclick="changeCartQty(${idx},-1)">−</button>
+        <span>${c.qty}</span>
+        <button onclick="changeCartQty(${idx},1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  if(state.calViewYear===null){
+    const today = todayMidnight();
+    state.calViewYear = today.getFullYear();
+    state.calViewMonth = today.getMonth();
+  }
+  renderCalendar();
+  renderAddressRow();
+  renderPaymentRow();
+  renderSubSummary();
+}
+function changeCartQty(idx, delta){
+  state.cart[idx].qty += delta;
+  if(state.cart[idx].qty<=0) state.cart.splice(idx,1);
+  updateCartBadge();
+  renderCart();
+}
+function selectFreq(el){
+  document.querySelectorAll('.freq-card').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  state.freqDays = Number(el.dataset.freq);
+  renderSubSummary();
+}
+function selectSlot(el){
+  document.querySelectorAll('.slot-pill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  state.deliverySlot = el.dataset.slot;
+  renderSubSummary();
+}
+
+/* ---- calendar ---- */
+function renderCalendar(){
+  const year = state.calViewYear, month = state.calViewMonth;
+  const today = todayMidnight();
+  const minSelectable = new Date(today); minSelectable.setDate(minSelectable.getDate()+1);
+
+  document.getElementById('calMonthLabel').textContent =
+    new Date(year, month, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+
+  const prevMonthEnd = new Date(year, month, 0);
+  document.getElementById('calPrevBtn').disabled =
+    (prevMonthEnd.getFullYear() < today.getFullYear()) ||
+    (prevMonthEnd.getFullYear()===today.getFullYear() && prevMonthEnd.getMonth() < today.getMonth());
+
+  const firstOfMonth = new Date(year, month, 1);
+  let firstWeekday = (firstOfMonth.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+
+  let cells = '';
+  for(let i=0;i<firstWeekday;i++) cells += `<div class="cal-cell empty"></div>`;
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(year, month, day);
+    const key = dateKey(d);
+    const isToday = key===dateKey(today);
+    const isPast = d < minSelectable;
+    const isSelected = state.selectedDate === key;
+    const classes = ['cal-cell'];
+    if(isToday) classes.push('today');
+    if(isPast) classes.push('disabled');
+    if(isSelected) classes.push('selected');
+    cells += `<button class="${classes.join(' ')}" ${isPast?'disabled':''} onclick="selectCalDay('${key}')">${day}</button>`;
+  }
+  document.getElementById('calGrid').innerHTML = cells;
+}
+function calNav(dir){
+  let m = state.calViewMonth + dir, y = state.calViewYear;
+  if(m<0){ m=11; y--; } if(m>11){ m=0; y++; }
+  state.calViewMonth = m; state.calViewYear = y;
+  renderCalendar();
+}
+function selectCalDay(key){
+  state.selectedDate = key;
+  renderCalendar();
+  renderSubSummary();
+}
+function nextDeliveryDates(startDate, freqDays, count){
+  const dates = [];
+  if(freqDays===3){
+    const targetDows = [1,3,5];
+    let cursor = new Date(startDate);
+    while(dates.length < count){
+      if(targetDows.includes(cursor.getDay())) dates.push(new Date(cursor));
+      cursor.setDate(cursor.getDate()+1);
+    }
+  } else {
+    for(let i=0;i<count;i++){
+      const d = new Date(startDate);
+      d.setDate(d.getDate() + i*freqDays);
+      dates.push(d);
+    }
+  }
+  return dates;
+}
+
+/* ---- address ---- */
+function renderAddressRow(){
+  const addr = state.addresses.find(a=>a.id===state.selectedAddressId) || state.addresses[0];
+  const titleEl = document.getElementById('addressTitle');
+  const subEl = document.getElementById('addressSub');
+  if(titleEl) titleEl.textContent = addr.label + ' — ' + addr.line;
+  if(subEl) subEl.textContent = addr.city;
+}
+function openAddressSheet(){
+  showAddressList();
+  document.getElementById('addressOverlay').classList.add('show');
+}
+function showAddressList(){
+  const list = document.getElementById('addressList');
+  list.innerHTML = state.addresses.map(a=>`
+    <div class="pick-list-row ${state.selectedAddressId===a.id?'selected':''}" onclick="selectAddress('${a.id}')">
+      <div class="plr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 13-9 13s-9-7-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      <div class="plr-info"><p class="plr-title">${a.label} — ${a.line}</p><p class="plr-sub">${a.city}</p></div>
+      <div class="plr-radio"></div>
+    </div>
+  `).join('');
+  document.getElementById('addressListView').style.display = 'block';
+  document.getElementById('addressFormView').style.display = 'none';
+}
+function selectAddress(id){
+  state.selectedAddressId = id;
+  renderAddressRow();
+  closeSheet('addressOverlay');
+  showToast('Delivery address updated');
+}
+function showAddressForm(){
+  document.getElementById('addressListView').style.display = 'none';
+  document.getElementById('addressFormView').style.display = 'block';
+  document.getElementById('newAddrLabel').value = '';
+  document.getElementById('newAddrLine').value = '';
+  document.getElementById('newAddrZip').value = '';
+  document.getElementById('newAddrCity').value = '';
+  document.getElementById('addrFormError').classList.remove('show');
+}
+function hideAddressForm(){ showAddressList(); }
+function saveNewAddress(){
+  const label = document.getElementById('newAddrLabel').value.trim();
+  const line = document.getElementById('newAddrLine').value.trim();
+  const zip = document.getElementById('newAddrZip').value.trim();
+  const city = document.getElementById('newAddrCity').value.trim();
+  const errEl = document.getElementById('addrFormError');
+  if(!label || !line || !city){
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+  const newAddr = { id:'addr'+Date.now(), label, line, city: (zip ? zip+' ' : '') + city };
+  state.addresses.push(newAddr);
+  state.selectedAddressId = newAddr.id;
+  renderAddressRow();
+  closeSheet('addressOverlay');
+  showToast('Address added');
+}
+
+/* ---- payment ---- */
+function renderPaymentRow(){
+  const pay = state.paymentMethods.find(p=>p.id===state.selectedPaymentId) || state.paymentMethods[0];
+  const titleEl = document.getElementById('paymentTitle');
+  const subEl = document.getElementById('paymentSub');
+  if(titleEl) titleEl.textContent = pay.brand + ' •••• ' + pay.last4;
+  if(subEl) subEl.textContent = 'Expires ' + pay.expiry;
+}
+function openPaymentSheet(){
+  showPaymentList();
+  document.getElementById('paymentOverlay').classList.add('show');
+}
+function showPaymentList(){
+  const list = document.getElementById('paymentList');
+  list.innerHTML = state.paymentMethods.map(p=>`
+    <div class="pick-list-row ${state.selectedPaymentId===p.id?'selected':''}" onclick="selectPayment('${p.id}')">
+      <div class="plr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></div>
+      <div class="plr-info"><p class="plr-title">${p.brand} •••• ${p.last4}</p><p class="plr-sub">Expires ${p.expiry}</p></div>
+      <div class="plr-radio"></div>
+    </div>
+  `).join('');
+  document.getElementById('paymentListView').style.display = 'block';
+  document.getElementById('paymentFormView').style.display = 'none';
+}
+function selectPayment(id){
+  state.selectedPaymentId = id;
+  renderPaymentRow();
+  closeSheet('paymentOverlay');
+  showToast('Payment method updated');
+}
+function showPaymentForm(){
+  document.getElementById('paymentListView').style.display = 'none';
+  document.getElementById('paymentFormView').style.display = 'block';
+  document.getElementById('newCardName').value = '';
+  document.getElementById('newCardNumber').value = '';
+  document.getElementById('newCardExpiry').value = '';
+  document.getElementById('newCardCvc').value = '';
+  document.getElementById('cardFormError').classList.remove('show');
+}
+function hidePaymentForm(){ showPaymentList(); }
+function formatCardNumber(input){
+  let digits = input.value.replace(/\D/g,'').slice(0,16);
+  input.value = digits.replace(/(.{4})/g,'$1 ').trim();
+}
+function formatExpiry(input){
+  let digits = input.value.replace(/\D/g,'').slice(0,4);
+  if(digits.length>=3) input.value = digits.slice(0,2) + '/' + digits.slice(2);
+  else input.value = digits;
+}
+function detectCardBrand(digits){
+  if(digits.startsWith('4')) return 'Visa';
+  if(/^5[1-5]/.test(digits)) return 'Mastercard';
+  if(/^3[47]/.test(digits)) return 'Amex';
+  return 'Card';
+}
+function saveNewCard(){
+  const name = document.getElementById('newCardName').value.trim();
+  const numberRaw = document.getElementById('newCardNumber').value.replace(/\D/g,'');
+  const expiry = document.getElementById('newCardExpiry').value.trim();
+  const cvc = document.getElementById('newCardCvc').value.trim();
+  const errEl = document.getElementById('cardFormError');
+
+  const validNumber = numberRaw.length>=15 && numberRaw.length<=16;
+  const validExpiry = /^\d{2}\/\d{2}$/.test(expiry);
+  const validCvc = /^\d{3,4}$/.test(cvc);
+
+  if(!name || !validNumber || !validExpiry || !validCvc){
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+  const newPay = { id:'pay'+Date.now(), brand: detectCardBrand(numberRaw), last4: numberRaw.slice(-4), expiry };
+  state.paymentMethods.push(newPay);
+  state.selectedPaymentId = newPay.id;
+  renderPaymentRow();
+  closeSheet('paymentOverlay');
+  showToast('Card added');
+}
+
+/* ---- coupon ---- */
+function applyCoupon(){
+  const code = document.getElementById('couponInput').value.trim().toUpperCase();
+  const msg = document.getElementById('couponMsg');
+  if(code.length===0){ msg.classList.remove('show'); return; }
+  if(code==='MOUTH10'){
+    state.couponCode = 'MOUTH10';
+    state.couponDiscount = 0.10;
+    msg.classList.remove('show');
+    document.getElementById('couponChipText').textContent = 'MOUTH10 applied — 10% off';
+    document.getElementById('couponChip').style.display = 'flex';
+    document.getElementById('couponInput').value='';
+  } else {
+    state.couponCode = null;
+    state.couponDiscount = 0;
+    msg.textContent = 'Invalid coupon code';
+    msg.classList.add('show');
+    document.getElementById('couponChip').style.display = 'none';
+  }
+  renderSubSummary();
+}
+function removeCoupon(){
+  state.couponCode = null;
+  state.couponDiscount = 0;
+  document.getElementById('couponChip').style.display = 'none';
+  document.getElementById('couponMsg').classList.remove('show');
+  renderSubSummary();
+}
+
+/* ---- summary + confirm ---- */
+function renderSubSummary(){
+  const box = document.getElementById('subSummary');
+  const confirmBtn = document.getElementById('confirmSubBtn');
+  if(state.cart.length===0){ box.innerHTML=''; confirmBtn.disabled = true; return; }
+
+  const subtotal = cartSubtotal();
+  const freq = FREQ_LABELS[state.freqDays];
+  const afterFreqDiscount = subtotal * (1-freq.save);
+  const afterCoupon = afterFreqDiscount * (1-state.couponDiscount);
+  const addr = state.addresses.find(a=>a.id===state.selectedAddressId) || state.addresses[0];
+  const pay = state.paymentMethods.find(p=>p.id===state.selectedPaymentId) || state.paymentMethods[0];
+
+  let rows = `
+    <div class="ss-row"><span>Items in this order</span><b>${state.cart.length}</b></div>
+    <div class="ss-row"><span>Frequency</span><b>${freq.label}</b></div>
+    <div class="ss-row"><span>Delivery time</span><b>${SLOT_LABELS[state.deliverySlot]}</b></div>
+    <div class="ss-row"><span>Deliver to</span><b>${addr.label} · ${addr.line}</b></div>
+    <div class="ss-row"><span>Payment</span><b>${pay.brand} •••• ${pay.last4}</b></div>
+  `;
+
+  if(state.selectedDate){
+    const [y,m,d] = state.selectedDate.split('-').map(Number);
+    const startDate = new Date(y, m-1, d);
+    const upcoming = nextDeliveryDates(startDate, state.freqDays, 3);
+    rows += `
+      <div class="ss-row"><span>First delivery</span><b>${fmtDate(startDate)}</b></div>
+      <div class="ss-row"><span>Next 2 deliveries</span><b>${upcoming.slice(1).map(d=>fmtDate(d)).join('<br>')}</b></div>
+    `;
+  }
+  if(state.couponCode){
+    rows += `<div class="ss-row"><span>Coupon (${state.couponCode})</span><b style="color:var(--green)">−${Math.round(state.couponDiscount*100)}%</b></div>`;
+  }
+  rows += `<div class="ss-row tot"><span>Price per delivery</span><b>€${afterCoupon.toFixed(2)} <span class="strike">€${subtotal.toFixed(2)}</span></b></div>`;
+
+  box.innerHTML = rows;
+  confirmBtn.disabled = !state.selectedDate;
+}
+function confirmSubscription(){
+  if(state.cart.length===0 || !state.selectedDate) return;
+  const [y,m,d] = state.selectedDate.split('-').map(Number);
+  const startDate = new Date(y, m-1, d);
+  const items = state.cart.map(c=>({ product: PRODUCTS.find(p=>p.id===c.productId), size:c.size, qty:c.qty }));
+  const freq = FREQ_LABELS[state.freqDays];
+  const subtotal = cartSubtotal();
+  const afterFreqDiscount = subtotal * (1-freq.save);
+  const finalPrice = afterFreqDiscount * (1-state.couponDiscount);
+  const addr = state.addresses.find(a=>a.id===state.selectedAddressId) || state.addresses[0];
+  const pay = state.paymentMethods.find(p=>p.id===state.selectedPaymentId) || state.paymentMethods[0];
+
+  subscriptions.push({
+    id: Date.now(),
+    items,
+    freqDays: state.freqDays,
+    freqLabel: freq.label,
+    startDate,
+    deliverySlot: state.deliverySlot,
+    address: addr,
+    payment: pay,
+    couponCode: state.couponCode,
+    pricePerDelivery: finalPrice,
+    status: 'active'
+  });
+
+  const names = items.map(i=>i.product.name).join(' + ');
+  document.getElementById('subSuccessText').textContent =
+    `${names} — ${freq.label.toLowerCase()}, starting ${fmtDate(startDate)} (${SLOT_LABELS[state.deliverySlot]}) at ${addr.line}.`;
+
+  state.cart = [];
+  state.selectedDate = null;
+  state.freqDays = 7;
+  state.calViewYear = null;
+  state.calViewMonth = null;
+  state.couponCode = null;
+  state.couponDiscount = 0;
+  document.getElementById('couponChip').style.display = 'none';
+  updateCartBadge();
+
+  goTo('subsuccess');
+}
+function resetAndGoHome(){ goTo('home'); setNav('home'); }
+
+/* ============== ACCOUNT / LOGIN ============== */
+function renderAccount(){
+  const loginView = document.getElementById('loginView');
+  const profileView = document.getElementById('profileView');
+  if(!auth.isLoggedIn){
+    loginView.style.display = 'block';
+    profileView.style.display = 'none';
+    return;
+  }
+  loginView.style.display = 'none';
+  profileView.style.display = 'block';
+  document.getElementById('profileInitial').textContent = auth.name.charAt(0).toUpperCase();
+  document.getElementById('profileName').textContent = auth.name;
+  document.getElementById('profileEmail').textContent = auth.email;
+  document.getElementById('statSubsCount').textContent = subscriptions.length;
+
+  if(subscriptions.length>0){
+    const sorted = subscriptions.slice().sort((a,b)=>a.startDate-b.startDate);
+    document.getElementById('statNextDelivery').textContent = sorted[0].startDate.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  } else {
+    document.getElementById('statNextDelivery').textContent = '—';
+  }
+  renderMySubs();
+}
+function clearLoginError(){ document.getElementById('loginError').classList.remove('show'); document.getElementById('loginEmail').classList.remove('input-error'); document.getElementById('loginPassword').classList.remove('input-error'); }
+function attemptLogin(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  if(email===DEMO_USER.email && pass===DEMO_USER.password){
+    auth = { isLoggedIn:true, email:DEMO_USER.email, name:DEMO_USER.name };
+    document.getElementById('loginEmail').value='';
+    document.getElementById('loginPassword').value='';
+    renderAccount();
+    showToast('Signed in');
+  } else {
+    document.getElementById('loginError').classList.add('show');
+    document.getElementById('loginEmail').classList.add('input-error');
+    document.getElementById('loginPassword').classList.add('input-error');
+  }
+}
+function logout(){
+  auth = { isLoggedIn:false, email:null, name:null };
+  renderAccount();
+  showToast('Signed out');
+}
+
+/* ============== MY SUBSCRIPTIONS ============== */
+function renderMySubs(){
+  const wrap = document.getElementById('mysubsList');
+  if(subscriptions.length===0){
+    wrap.innerHTML = `<div class="empty-state" style="padding:10px 0 26px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="13" r="8"/><path d="M9 2h6M12 2v3"/></svg>
+      <div>No active subscriptions yet.<br>Add coffee to your cart and subscribe.</div>
+    </div>`;
+    return;
+  }
+  wrap.innerHTML = subscriptions.map(s=>{
+    const cover = s.items[0].product;
+    const names = s.items.map(i=>i.product.name).join(', ');
+    return `
+    <div class="myssub-card">
+      <img src="${cover.img}" alt="${cover.name}" onerror="onImgError(this)">
+      <div class="ms-info">
+        <p class="ms-name">${names}</p>
+        <p class="ms-meta">${s.freqLabel} · €${s.pricePerDelivery.toFixed(2)} / delivery · ${SLOT_LABELS[s.deliverySlot]}<br>Next: ${fmtDate(s.startDate)} → ${s.address.line}</p>
+        <span class="ms-status">${s.status==='active' ? 'Active' : 'Paused'}</span>
+      </div>
+      <button class="ms-cancel" onclick="cancelSubscription(${s.id})">Cancel</button>
+    </div>`;
+  }).join('');
+}
+function cancelSubscription(id){
+  subscriptions = subscriptions.filter(s=>s.id!==id);
+  renderAccount();
+  showToast('Subscription cancelled');
+}
+
+/* ============== TOAST ============== */
+let toastTimer;
+function showToast(text){
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1700);
+}
+
+/* ============== INIT ============== */
+PRODUCTS.forEach(p => { p.img = cupImageDataUri(p); });
+renderCategoryChips();
+renderGrid();
+updateCartBadge();
+</script>
+</body>
+</html>
